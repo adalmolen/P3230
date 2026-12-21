@@ -61,6 +61,7 @@ pub struct Bus {
     pub trace_rom: bool,
     pub trace_ega: bool,
     pub trace_int10: bool,
+    pub trace_int33: bool,
     pub trace_ip: (u16, u16),
     trace_lines: u32,
 }
@@ -114,6 +115,7 @@ impl Bus {
             trace_rom: std::env::var_os("P3230_TRACE_ROM").is_some(),
             trace_ega: std::env::var_os("P3230_TRACE_EGA").is_some(),
             trace_int10: std::env::var_os("P3230_TRACE_INT10").is_some(),
+            trace_int33: std::env::var_os("P3230_TRACE_INT33").is_some(),
             trace_ip: (0, 0),
             trace_lines: 0,
         }
@@ -168,6 +170,9 @@ impl Bus {
         if self.flat {
             self.ram[a as usize & 0xFF_FFFF] = v;
             return;
+        }
+        if self.trace_int33 && (0xCC..0xD0).contains(&a) {
+            eprintln!("vec33 write {:05X} = {:02X} at {:04X}:{:04X}", a, v, self.trace_ip.0, self.trace_ip.1);
         }
         if self.trace_int10 && (0x10C..0x110).contains(&a) {
             eprintln!("vec43 write {:05X} = {:02X} at {:04X}:{:04X}", a, v, self.trace_ip.0, self.trace_ip.1);
