@@ -208,10 +208,14 @@ the program for all three systems.
   Suit Larry 1 and Space Quest 2), MS-DOS 4.0 (Microsoft's released source
   code), FreeDOS, FDISK from DOS 3.3, and reading and writing on C: and D:.
 
-## Licences
+## Contributing & Open Source
 
-* This emulator: MIT.
-* The video card fonts come from SeaBIOS (`vgasrc/vgafonts.c`, LGPL),
-  originally from the fntcol16 collection by Joseph Gil.
-* Philips and P3230 are trademarks of Koninklijke Philips N.V.; this is a
-  hobby project with no affiliation to Philips.
+* This project is open source, and community contributions are very welcome! Whether you want to fix a bug in the hardware emulation, improve performance, or expand the documentation, your help is appreciated.
+* Found a bug or have an idea? Open an Issue on GitHub to report it or start a discussion.
+* Want to contribute code? Please read our Contributing Guidelines first. All changes must be submitted via a Pull Request targeting the main branch.
+
+## Licenses
+
+* This emulator: Licensed under the GNU General Public License v3.0 (GPL-3.0) — see the LICENSE file for details.
+* Video card fonts: Sourced from SeaBIOS (vgasrc/vgafonts.c, LGPL), originally based on the fntcol16 collection by Joseph Gil.
+* Trademarks: Philips and P3230 are trademarks of Koninklijke Philips N.V. This is an independent, non-commercial hobby project and is not affiliated with or endorsed by Philips.
