@@ -212,6 +212,9 @@ impl Machine {
                 self.cpu.ip = 0xE000;
             }
             _ => {
+                // through the reset vector at FFFFF0: the BIOS ROM must be
+                // reachable; POST switches A20 off again later
+                self.bus.kbc.a20 = true;
                 self.warm = self.bus.bda_read16(0x72) == 0x1234;
             }
         }

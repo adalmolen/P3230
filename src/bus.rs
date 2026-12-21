@@ -46,6 +46,8 @@ pub struct Bus {
     pub led_hdd: u32,
     pub reset_request: bool,
     last_kbc_obf: bool,
+    /// cycles the keyboard output buffer has been full without IRQ 1 pending
+    kbc_stuck: u64,
     pub turbo: bool,
     rtc_acc: u64,
     pub lpt_out: Vec<u8>,
@@ -90,6 +92,7 @@ impl Bus {
             led_hdd: 0,
             reset_request: false,
             last_kbc_obf: false,
+            kbc_stuck: 0,
             turbo: false,
             rtc_acc: 0,
             lpt_out: Vec::new(),
@@ -258,6 +261,19 @@ impl Bus {
         let obf = self.kbc.obf.is_some();
         if obf && !self.last_kbc_obf && self.kbc.irq {
             self.pic.raise(1);
+        }
+        // Safety net: a byte left in the output buffer while the PIC was
+        // being re-initialised loses its edge and would silence the keyboard
+        // for good. Raise IRQ 1 again after 50 ms if nothing is pending.
+        let m = &self.pic.m;
+        if obf && self.kbc.irq && m.imr & 2 == 0 && (m.irr | m.isr) & 2 == 0 {
+            self.kbc_stuck += dt;
+            if self.kbc_stuck > self.cpu_hz / 20 {
+                self.kbc_stuck = 0;
+                self.pic.raise(1);
+            }
+        } else {
+            self.kbc_stuck = 0;
         }
         self.last_kbc_obf = obf;
         if self.kbc.reset_request {

@@ -409,7 +409,13 @@ impl Bios {
         bus.io_write8(0x43, 0xB6);
         bus.io_write8(0x42, 0x33);
         bus.io_write8(0x42, 0x05);
+        // keyboard controller self test and flush, like the real POST: any
+        // byte still in the output buffer would otherwise never raise IRQ 1
+        bus.kbc = crate::devices::Kbc::new();
         bus.kbc.a20 = false;
+        self.e0_prefix = false;
+        self.e1_count = 0;
+        self.alt_num = 0;
         self.pending = None;
     }
 
