@@ -2,6 +2,8 @@ name: build
 
 on:
   push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -88,6 +90,8 @@ jobs:
           path: dist/*.tar.gz
 
   release:
+    # Only publish from main, never from a pull request or another branch.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [macos, windows, linux]
     runs-on: ubuntu-latest
     steps:
