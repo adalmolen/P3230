@@ -9,6 +9,9 @@ It is a fully self-contained program written in Rust with the help of Claude.ai 
 ScummVM or any other emulator inside: the processor, BIOS, video card, sound
 card and disks are all written from scratch.
 
+## Video
+
+https://www.youtube.com/embed/Ezau5h-Y6cU
 ## Ready to run
 
 There is nothing to install or build.
