@@ -607,6 +607,7 @@ pub struct Kbc {
     pub delay: u32,
     pub irq: bool,
     pub leds: u8,
+    last_data: u8,
 }
 
 impl Default for Kbc {
@@ -628,6 +629,7 @@ impl Kbc {
             reset_request: false,
             kbd_enabled: true,
             last_was_cmd: false,
+            last_data: 0,
             delay: 0,
             irq: false,
             leds: 0,
@@ -648,9 +650,12 @@ impl Kbc {
         match self.obf.take() {
             Some(v) => {
                 self.delay = 1000;
+                self.last_data = v;
                 v
             }
-            None => 0,
+            // the data port keeps its last value: games read it in their own
+            // keyboard handler and then let the BIOS read it again
+            None => self.last_data,
         }
     }
     /// Called periodically with elapsed cycles; moves the next byte into the
