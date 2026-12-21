@@ -1002,6 +1002,16 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
         if !win.is_active() && !ui.held.is_empty() {
             ui.release_all(&mut m);
         }
+        // a key the host no longer reports as down was released (covers
+        // missed key-up events, e.g. after switching windows)
+        let gone: Vec<Key> = ui.held.iter().copied().filter(|k| !win.is_key_down(*k)).collect();
+        for k in gone {
+            ui.held.retain(|h| *h != k);
+            send_key(&mut m, k, false);
+            if ui.repeat_key == Some(k) {
+                ui.repeat_key = None;
+            }
+        }
         for k in win.get_keys_pressed(KeyRepeat::No) {
             if k == Key::F12 {
                 ui.release_all(&mut m);
@@ -1013,6 +1023,13 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
                 continue;
             }
             if !ui.powered {
+                continue;
+            }
+            // macOS reports Caps Lock as held while the lock is on: each
+            // change of the lock is one press of the key
+            if cfg!(target_os = "macos") && k == Key::CapsLock {
+                send_key(&mut m, k, true);
+                send_key(&mut m, k, false);
                 continue;
             }
             send_key(&mut m, k, true);
@@ -1034,6 +1051,13 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
             }
         }
         for k in win.get_keys_released() {
+            if cfg!(target_os = "macos") && k == Key::CapsLock {
+                if ui.powered && !ui.menu_open {
+                    send_key(&mut m, k, true);
+                    send_key(&mut m, k, false);
+                }
+                continue;
+            }
             if let Some(i) = ui.held.iter().position(|h| *h == k) {
                 ui.held.remove(i);
                 send_key(&mut m, k, false);

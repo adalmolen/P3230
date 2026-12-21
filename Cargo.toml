@@ -26,3 +26,7 @@ debug = false
 
 [profile.dev]
 opt-level = 2
+
+# minifb with two macOS fixes: Caps Lock events and the window focus flag
+[patch.crates-io]
+minifb = { path = "vendor/minifb" }
