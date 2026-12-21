@@ -39,6 +39,7 @@ Je hoeft niets te installeren of te bouwen.
 | Diskette B: | 3½" 1.44 MB (HD/DD) |
 | Video | ATI EGA Wonder (EGA, 256 KB): tekst, CGA- en EGA-grafische modes |
 | Geluid | Sound Blaster Pro 2 (DSP 3.02, OPL3 FM-muziek, mixer) op A220 I7 D1, plus de pc-speaker |
+| Muis | Ingebouwd muisstuurprogramma (INT 33h) en een Microsoft seriële muis op COM1 |
 | Extra schijf D: | Een map op je eigen computer, als harde schijf in DOS |
 | Overig | 8259 interrupts, 8254 timer, 8237 DMA, 8042 toetsenbord, CMOS-klok, NEC 765 diskettecontroller |
 
@@ -62,13 +63,27 @@ randgevallen van foutafhandeling.
 | Wat | Hoe |
 |---|---|
 | Menu | **F12** (diskettes, turbo, CRT-beeld, geluid, volume, Ctrl+Alt+Del, reset, afsluiten) |
-| Diskette kiezen of uitwerpen | Klik op het diskettestation op de kast |
-| Aan/uit | Klik op de I/O-knop |
-| Turbo (zo snel als je computer kan) | Klik op TURBO of gebruik het menu |
-| Reset (koude start) | Klik op RESET |
+| Diskette kiezen of uitwerpen | Klik op een diskettestation: onder zit A: (5¼"), boven B: (3½") |
+| Aan/uit | Klik op de grote knop rechts naast het bovenste station |
+| Turbo (zo snel als je computer kan) | Klik op het linker knopje onder de LEDs, of gebruik het menu |
+| Reset (koude start) | Klik op het rechter knopje onder de LEDs |
 | Warme start | Ctrl+Alt+Del, of via het menu |
+| Muis | Beweeg je muis over het beeldscherm; links, rechts en middelste knop werken |
 
 Het venster kun je groter maken; de verhoudingen blijven kloppen.
+
+## De muis
+
+Zodra je muis boven het beeldscherm van de monitor staat, is het de muis van
+de P3230. Er zijn twee manieren waarop DOS-programma's hem kunnen gebruiken:
+
+* **Zonder stuurprogramma**: de BIOS heeft een ingebouwd muisstuurprogramma.
+  Programma's en spellen die een muis zoeken (INT 33h) vinden hem meteen; je
+  hoeft geen MOUSE.COM te laden.
+* **Seriële muis op COM1**: voor stuurprogramma's die zelf de hardware
+  aanspreken, zoals MOUSE.COM, CTMOUSE of Windows 3.x (kies daar "Microsoft
+  Serial Mouse" op COM1). Laad je zo'n stuurprogramma, dan neemt dat het
+  over van het ingebouwde.
 
 ## Waar alles staat
 
@@ -98,12 +113,12 @@ Je hebt je eigen installatiediskettes nodig als image-bestanden (`.img`,
 2. Start het programma, klik op station A: en kies **Disk 1**.
    (A: is een 5¼"-station, maar neemt ook een 1.44 MB-image aan, zodat je
    ervan kunt opstarten.)
-3. Druk op RESET. De pc start op van de diskette en Setup begint.
+3. Klik op de resetknop (het rechter knopje onder de LEDs). De pc start op van de diskette en Setup begint.
 4. Kies in Setup voor het indelen van de vrije schijfruimte. Setup maakt C:
    aan, start opnieuw op en formatteert C:.
 5. Vraagt Setup om de volgende diskette: klik op station A: (uitwerpen),
    klik nog een keer en kies de volgende diskette. Druk dan op Enter.
-6. Als Setup klaar is: werp de diskette uit en druk op RESET. De pc start
+6. Als Setup klaar is: werp de diskette uit en klik op de resetknop. De pc start
    nu op van C:.
 
 Zolang C: nog niet is ingedeeld, blijft de host-map D: verborgen. Zo kan Setup
@@ -127,7 +142,7 @@ SET BLASTER=A220 I7 D1 T4
 * Een bestand op je computer wordt alleen verwijderd als DOS het verwijdert
   en het sinds de start niet op je computer is gewijzigd.
 * Bestanden die je op je computer in `HOST` zet terwijl de P3230 aanstaat,
-  zie je na een koude start (RESET-knop of uit en aan) van de P3230.
+  zie je na een koude start (resetknop of uit en aan) van de P3230.
 * D: is even groot als de inhoud plus 64 MB vrije ruimte (maximaal 504 MB).
 * Wil je D: alleen-lezen, zet dan `host_write_back = false`.
 
@@ -185,8 +200,6 @@ programma voor alle drie de systemen bouwt.
 
 ## Bekende beperkingen
 
-* Geen muis (nog geen seriële muis); spellen en programma's met toetsenbord
-  werken.
 * Het toetsenbord volgt de Amerikaanse indeling, net als MS-DOS zonder
   `KEYB`. `KEYB NL` in DOS zou de Nederlandse indeling moeten geven, maar dat
   is nog niet getest.

@@ -10,6 +10,7 @@ pub mod fdc;
 pub mod hostfs;
 pub mod keymap;
 pub mod machine;
+pub mod mouse;
 pub mod opl;
 pub mod sb;
 pub mod sfx;

@@ -344,6 +344,7 @@ impl Machine {
             v.push("Fixed Disk D:   : host folder (after C: is partitioned)".into());
         }
         v.push("Sound           : Sound Blaster Pro 2  A220 I7 D1".into());
+        v.push("Mouse           : serial mouse COM1, driver in ROM".into());
         v
     }
 

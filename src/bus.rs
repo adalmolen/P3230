@@ -25,6 +25,10 @@ pub struct Bus {
     pub sb: SoundBlaster,
     pub sfx: Sfx,
     pub fdc: Fdc,
+    pub mouse: crate::mouse::Mouse,
+    pub serial: crate::mouse::SerialMouse,
+    serial_irq_last: bool,
+    pub mouse_irq_pending: bool,
     pub port61: u8,
     pub cpu_hz: u64,
     pub now: u64,
@@ -69,6 +73,10 @@ impl Bus {
             kbc: Kbc::new(),
             cmos: Cmos::new(CONV_KB as u16, EXT_KB as u16, 0x24, 47, 0),
             sb: SoundBlaster::new(),
+            mouse: crate::mouse::Mouse::new(),
+            serial: crate::mouse::SerialMouse::new(),
+            serial_irq_last: false,
+            mouse_irq_pending: false,
             sfx: Sfx::new(),
             fdc: Fdc::new(),
             port61: 0,
@@ -187,6 +195,7 @@ impl Bus {
             0x71 => self.cmos.read_data(),
             0x1CE | 0x1CF | 0x3B0..=0x3DF => self.ega.io_read(port),
             0x3F0..=0x3F7 => self.fdc_read(port),
+            0x3F8..=0x3FF => self.serial.read(port),
             0x201 => 0xF0, // game port: no joystick, buttons released
             0x220..=0x22F | 0x388..=0x38B => self.sb.io_read(port).unwrap_or(0xFF),
             0x378..=0x37A => match port {
@@ -220,6 +229,10 @@ impl Bus {
                 self.sb.io_write(port, v);
             }
             0x3F0..=0x3F7 => self.fdc_write(port, v),
+            0x3F8..=0x3FF => {
+                let now = self.now;
+                self.serial.write(port, v, now)
+            }
             0x378 => {
                 if self.lpt_out.len() < 1 << 20 {
                     self.lpt_out.push(v)
@@ -256,6 +269,18 @@ impl Bus {
             }
         }
         self.fdc_tick();
+        // serial mouse on COM1 (IRQ 4)
+        self.serial.tick(now, self.cpu_hz);
+        let sl = self.serial.irq;
+        if sl && !self.serial_irq_last {
+            self.pic.raise(4);
+        }
+        self.serial_irq_last = sl;
+        // built-in mouse driver: IRQ 12 calls the program's event handler
+        if !self.mouse_irq_pending && self.mouse.handler_due() {
+            self.mouse_irq_pending = true;
+            self.pic.raise(12);
+        }
         // keyboard controller
         self.kbc.tick(dt as u32);
         let obf = self.kbc.obf.is_some();

@@ -20,6 +20,8 @@ const OFF_FDPT: u16 = 0xEFC7;
 const OFF_HDPT0: u16 = 0xE401;
 const OFF_HDPT1: u16 = 0xE411;
 const OFF_VPT: u16 = 0xF0A4;
+/// far pointer to the INT 33h user event handler (written by the BIOS)
+const OFF_MOUSE_HANDLER: u16 = 0xE500;
 pub const TRAP_POST: u8 = 0xF0;
 
 #[derive(Clone, Copy, Debug)]
@@ -269,7 +271,7 @@ impl Bios {
             at as u16
         };
         // generic service stubs with a wait loop
-        for &n in &[0x10u8, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x40, 0x05] {
+        for &n in &[0x10u8, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x40, 0x05, 0x33] {
             let code = [0xFB, 0x0F, 0xFF, n, 0xCA, 0x02, 0x00, 0xFB, 0xF4, 0xEB, 0xF5];
             self.entry[n as usize] = put(rom, &code, &mut p);
         }
@@ -287,6 +289,13 @@ impl Bios {
             self.entry[v as usize] = slave_eoi;
         }
         self.entry[0x70] = put(rom, &[0x50, 0xB0, 0x0C, 0xE6, 0x70, 0xE4, 0x71, 0xB0, 0x20, 0xE6, 0xA0, 0xE6, 0x20, 0x58, 0xCF], &mut p);
+        // IRQ12: calls the INT 33h user event handler
+        let h = OFF_MOUSE_HANDLER.to_le_bytes();
+        self.entry[0x74] = put(
+            rom,
+            &[0x60, 0x1E, 0x06, 0x0F, 0xFF, 0x74, 0x72, 0x05, 0x2E, 0xFF, 0x1E, h[0], h[1], 0x0F, 0xFF, 0x75, 0x07, 0x1F, 0x61, 0x50, 0xB0, 0x20, 0xE6, 0xA0, 0xE6, 0x20, 0x58, 0xCF],
+            &mut p,
+        );
         self.entry[0x71] = put(rom, &[0x50, 0xB0, 0x20, 0xE6, 0xA0, 0x58, 0xCD, 0x0A, 0xCF], &mut p);
         let _ = p;
         rom[OFF_IRET as usize] = 0xCF;
@@ -364,13 +373,15 @@ impl Bios {
         Self::set_vec(bus, 0x1F, ROM_SEG, OFF_FONT8 + 1024);
         Self::set_vec(bus, 0x41, ROM_SEG, OFF_HDPT0);
         Self::set_vec(bus, 0x46, ROM_SEG, OFF_HDPT1);
+        Self::set_vec(bus, 0x33, ROM_SEG, self.entry[0x33]);
         Self::set_vec(bus, 0x43, ROM_SEG, OFF_FONT14);
         // BIOS data area
         for i in 0..256 {
             bus.ram[0x400 + i] = 0;
         }
         bus.bda_write16(0x08, 0x0378); // LPT1
-        let equip: u16 = 0x0001 | 0x0040 | 0x4000; // floppies, 2 drives, 1 printer
+        let equip: u16 = 0x0001 | 0x0040 | 0x0200 | 0x4000; // floppies, 2 drives, COM1, 1 printer
+        bus.bda_write16(0x00, 0x03F8); // COM1 (serial mouse)
         bus.bda_write16(0x10, equip);
         bus.bda_write16(0x13, CONV_KB as u16);
         bus.bda_write16(0x1A, 0x1E);
@@ -412,6 +423,10 @@ impl Bios {
         // keyboard controller self test and flush, like the real POST: any
         // byte still in the output buffer would otherwise never raise IRQ 1
         bus.kbc = crate::devices::Kbc::new();
+        bus.mouse = crate::mouse::Mouse::new();
+        bus.mouse_irq_pending = false;
+        let buttons_ser = crate::mouse::SerialMouse::new();
+        bus.serial = buttons_ser;
         bus.kbc.a20 = false;
         self.e0_prefix = false;
         self.e1_count = 0;
@@ -439,6 +454,154 @@ impl Bios {
             0x19 => self.int19(cpu, bus),
             0x1A => self.int1a(cpu, bus),
             0x05 => {}
+            0x33 => self.int33(cpu, bus),
+            0x74 => self.mouse_event(cpu, bus),
+            0x75 => bus.mouse.in_handler = false,
+            _ => {}
+        }
+    }
+
+    /// IRQ 12: prepare the call of the INT 33h user event handler.
+    fn mouse_event(&mut self, cpu: &mut Cpu, bus: &mut Bus) {
+        bus.mouse_irq_pending = false;
+        let ms = &mut bus.mouse;
+        if !ms.handler_due() {
+            cpu.set_flag(CF, true);
+            return;
+        }
+        let ev = ms.events & ms.handler_mask;
+        ms.events = 0;
+        ms.in_handler = true;
+        let (seg, off) = ms.handler;
+        cpu.regs[AX] = ev;
+        cpu.regs[BX] = ms.buttons as u16;
+        cpu.regs[CX] = ms.ix() as u16;
+        cpu.regs[DX] = ms.iy() as u16;
+        cpu.regs[SI] = ms.mickey_x as i32 as u16;
+        cpu.regs[DI] = ms.mickey_y as i32 as u16;
+        let o = OFF_MOUSE_HANDLER as usize;
+        bus.rom[o..o + 2].copy_from_slice(&off.to_le_bytes());
+        bus.rom[o + 2..o + 4].copy_from_slice(&seg.to_le_bytes());
+        cpu.set_flag(CF, false);
+    }
+
+    /// Virtual screen height of the current video mode for the mouse.
+    fn mouse_height(bus: &mut Bus) -> i32 {
+        match bus.bda_read8(0x49) {
+            0x0F | 0x10 => 350,
+            0x00..=0x03 | 0x07 => (bus.bda_read8(0x84) as i32 + 1).max(25) * 8,
+            _ => 200,
+        }
+    }
+
+    /// Built-in mouse driver (INT 33h).
+    fn int33(&mut self, cpu: &mut Cpu, bus: &mut Bus) {
+        let ax = cpu.regs[AX];
+        let (bx, cx, dx) = (cpu.regs[BX], cpu.regs[CX], cpu.regs[DX]);
+        bus.mouse.used = true;
+        match ax {
+            0x00 | 0x21 => {
+                let h = Self::mouse_height(bus);
+                bus.mouse.reset(h);
+                cpu.regs[AX] = 0xFFFF;
+                cpu.regs[BX] = 2;
+            }
+            0x01 => bus.mouse.visible = (bus.mouse.visible + 1).min(0),
+            0x02 => bus.mouse.visible -= 1,
+            0x03 => {
+                cpu.regs[BX] = bus.mouse.buttons as u16;
+                cpu.regs[CX] = bus.mouse.ix() as u16;
+                cpu.regs[DX] = bus.mouse.iy() as u16;
+            }
+            0x04 => {
+                let ms = &mut bus.mouse;
+                ms.x = (cx as i16 as i32).clamp(ms.min_x, ms.max_x) as f64;
+                ms.y = (dx as i16 as i32).clamp(ms.min_y, ms.max_y) as f64;
+            }
+            0x05 | 0x06 => {
+                let i = (bx as usize).min(2);
+                let ms = &mut bus.mouse;
+                let log = if ax == 5 { &mut ms.press[i] } else { &mut ms.release[i] };
+                cpu.regs[BX] = log.count;
+                cpu.regs[CX] = log.x as u16;
+                cpu.regs[DX] = log.y as u16;
+                log.count = 0;
+                cpu.regs[AX] = ms.buttons as u16;
+            }
+            0x07 | 0x08 => {
+                let (a, b) = (cx as i16 as i32, dx as i16 as i32);
+                let (lo, hi) = (a.min(b), a.max(b));
+                let ms = &mut bus.mouse;
+                if ax == 7 {
+                    ms.min_x = lo;
+                    ms.max_x = hi;
+                    ms.x = ms.x.clamp(lo as f64, hi as f64);
+                } else {
+                    ms.min_y = lo;
+                    ms.max_y = hi;
+                    ms.y = ms.y.clamp(lo as f64, hi as f64);
+                }
+            }
+            0x09 => {
+                bus.mouse.hot_x = bx as i16 as i32;
+                bus.mouse.hot_y = cx as i16 as i32;
+            }
+            0x0B => {
+                let ms = &mut bus.mouse;
+                cpu.regs[CX] = ms.mickey_x as i32 as u16;
+                cpu.regs[DX] = ms.mickey_y as i32 as u16;
+                ms.mickey_x = ms.mickey_x.fract();
+                ms.mickey_y = ms.mickey_y.fract();
+            }
+            0x0C => {
+                bus.mouse.events = 0;
+                bus.mouse.handler_mask = cx;
+                bus.mouse.handler = (cpu.sregs[ES].sel, dx);
+            }
+            0x0F => {
+                if cx != 0 {
+                    bus.mouse.ratio_x = cx as f64;
+                }
+                if dx != 0 {
+                    bus.mouse.ratio_y = dx as f64;
+                }
+            }
+            0x14 => {
+                let (oseg, ooff) = bus.mouse.handler;
+                let omask = bus.mouse.handler_mask;
+                bus.mouse.handler_mask = cx;
+                bus.mouse.handler = (cpu.sregs[ES].sel, dx);
+                cpu.regs[CX] = omask;
+                cpu.regs[DX] = ooff;
+                cpu.set_sreg_real(ES, oseg);
+            }
+            0x15 => cpu.regs[BX] = 0x0040,
+            0x1B => {
+                cpu.regs[BX] = 50;
+                cpu.regs[CX] = 50;
+                cpu.regs[DX] = 50;
+            }
+            0x1E => cpu.regs[BX] = 0,
+            0x1F => {
+                bus.mouse.enabled = false;
+                cpu.regs[AX] = 0x001F;
+                cpu.regs[BX] = 0;
+                cpu.set_sreg_real(ES, 0);
+            }
+            0x20 => {
+                bus.mouse.enabled = true;
+                cpu.regs[AX] = 0x0020;
+            }
+            0x23 => cpu.regs[BX] = 0,
+            0x24 => {
+                cpu.regs[BX] = 0x0820;
+                cpu.regs[CX] = 0x0400;
+            }
+            0x26 => {
+                cpu.regs[BX] = 0;
+                cpu.regs[CX] = bus.mouse.max_x as u16;
+                cpu.regs[DX] = bus.mouse.max_y as u16;
+            }
             _ => {}
         }
     }

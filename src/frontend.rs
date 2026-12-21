@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 const W: usize = 1024;
-const H: usize = 900;
+const H: usize = 960;
 /// The visible picture area on the tube (4:3).
 const GX: usize = 160;
 const GY: usize = 52;
@@ -37,16 +37,17 @@ impl Rect {
 }
 
 // clickable parts of the system unit
-const BAY_A: Rect = Rect::new(600, 694, 360, 70);
-const BAY_B: Rect = Rect::new(640, 774, 280, 58);
-const BTN_POWER: Rect = Rect::new(392, 768, 44, 26);
-const BTN_TURBO: Rect = Rect::new(452, 770, 38, 22);
-const BTN_RESET: Rect = Rect::new(506, 770, 38, 22);
-const LED_POWER: Rect = Rect::new(407, 726, 14, 6);
-const LED_TURBO: Rect = Rect::new(464, 726, 14, 6);
-const LED_HDD: Rect = Rect::new(518, 726, 14, 6);
-const LED_A: Rect = Rect::new(BAY_A.x + 316, BAY_A.y + 50, 14, 5);
-const LED_B: Rect = Rect::new(668, 814, 12, 4);
+// lower drive: A: 5.25" 1.2 MB, upper drive: B: 3.5" 1.44 MB (as on the real P3230)
+const BAY_A: Rect = Rect::new(694, 806, 264, 88);
+const BAY_B: Rect = Rect::new(694, 704, 226, 86);
+const BTN_POWER: Rect = Rect::new(928, 708, 30, 78);
+const BTN_TURBO: Rect = Rect::new(560, 760, 34, 16);
+const BTN_RESET: Rect = Rect::new(608, 760, 34, 16);
+const LED_POWER: Rect = Rect::new(566, 734, 10, 5);
+const LED_TURBO: Rect = Rect::new(594, 734, 10, 5);
+const LED_HDD: Rect = Rect::new(622, 734, 10, 5);
+const LED_A: Rect = Rect::new(BAY_A.x + 14, BAY_A.y + 70, 12, 5);
+const LED_B: Rect = Rect::new(BAY_B.x + 14, BAY_B.y + 66, 12, 4);
 const LED_MON: Rect = Rect::new(852, 614, 8, 8);
 
 // ------------------------------------------------------------------ drawing
@@ -236,13 +237,13 @@ fn draw_scene(bg: &mut [u32]) {
     let mut cv = Canvas { px: bg };
     // wall and desk
     for y in 0..H {
-        let c = if y < 846 { mix(rgb(0x2E, 0x2A, 0x26), rgb(0x1B, 0x19, 0x17), y as f32 / 846.0) } else { mix(rgb(0x5E, 0x43, 0x30), rgb(0x3A, 0x29, 0x1D), (y - 846) as f32 / 54.0) };
+        let c = if y < 924 { mix(rgb(0x2E, 0x2A, 0x26), rgb(0x1B, 0x19, 0x17), y as f32 / 924.0) } else { mix(rgb(0x5E, 0x43, 0x30), rgb(0x3A, 0x29, 0x1D), (y - 924) as f32 / 36.0) };
         for x in 0..W {
             cv.px[y * W + x] = c;
         }
     }
     for k in 0..6 {
-        let y = 852 + k * 8;
+        let y = 928 + k * 6;
         for x in 0..W {
             let wob = ((x as f32 * 0.013 + k as f32).sin() * 2.0) as isize;
             let yy = (y as isize + wob) as usize;
@@ -253,7 +254,7 @@ fn draw_scene(bg: &mut [u32]) {
         }
     }
     // shadow of the computer on the desk
-    cv.rounded(Rect::new(40, 838, 950, 18), 9, rgb(0x2A, 0x1E, 0x15), rgb(0x34, 0x25, 0x1A));
+    cv.rounded(Rect::new(40, 914, 950, 16), 8, rgb(0x2A, 0x1E, 0x15), rgb(0x34, 0x25, 0x1A));
 
     // ------------------------------------------------------------ monitor
     let case_top = rgb(0xDD, 0xD8, 0xC9);
@@ -281,52 +282,47 @@ fn draw_scene(bg: &mut [u32]) {
     }
 
     // -------------------------------------------------------- system unit
-    let su = Rect::new(30, 668, 964, 176);
-    cv.rounded(su, 8, rgb(0xE3, 0xDE, 0xD0), rgb(0xBE, 0xB8, 0xA8));
-    cv.fill(Rect::new(34, 682, 956, 2), rgb(0xA8, 0xA2, 0x93));
-    cv.fill(Rect::new(34, 684, 956, 1), rgb(0xF0, 0xEC, 0xE0));
-    cv.fill(Rect::new(34, 836, 956, 4), rgb(0x8D, 0x87, 0x78));
-    // feet
-    for fx in [60usize, 940] {
-        cv.rounded(Rect::new(fx, 840, 30, 8), 3, rgb(0x22, 0x21, 0x1F), rgb(0x18, 0x17, 0x16));
+    // wide, flat desktop case in warm beige, like the photo of the P3230
+    let su = Rect::new(30, 668, 964, 252);
+    cv.rounded(su, 6, rgb(0xE6, 0xE1, 0xD2), rgb(0xC9, 0xC3, 0xB2));
+    cv.fill(Rect::new(32, 680, 960, 2), rgb(0xB0, 0xAA, 0x9A));
+    cv.fill(Rect::new(32, 682, 960, 1), rgb(0xF2, 0xEE, 0xE2));
+    cv.fill(Rect::new(32, 912, 960, 4), rgb(0x9A, 0x94, 0x85));
+    for fx in [60usize, 930] {
+        cv.rounded(Rect::new(fx, 916, 36, 8), 3, rgb(0x22, 0x21, 0x1F), rgb(0x18, 0x17, 0x16));
     }
-    // ventilation grille
-    for k in 0..9 {
-        cv.fill(Rect::new(60, 702 + k * 8, 280, 3), rgb(0x7E, 0x79, 0x6D));
-        cv.fill(Rect::new(60, 705 + k * 8, 280, 1), rgb(0xE8, 0xE4, 0xD8));
-    }
-    philips_shield(&mut cv, 62, 784, 1.2);
-    cv.text(100, 786, "PHILIPS", rgb(0x1D, 0x3F, 0x95), 2);
-    cv.text(244, 794, "P3230", rgb(0x45, 0x43, 0x3E), 2);
-    cv.text(100, 818, "PERSONAL COMPUTER  80286", rgb(0x6A, 0x66, 0x5C), 1);
-
-    // control panel
-    cv.rounded(Rect::new(380, 700, 180, 122), 6, rgb(0xB8, 0xB2, 0xA3), rgb(0xC9, 0xC3, 0xB4));
-    cv.text(398, 738, "POWER", rgb(0x55, 0x52, 0x4A), 1);
-    cv.text(452, 738, "TURBO", rgb(0x55, 0x52, 0x4A), 1);
-    cv.text(514, 738, "HDD", rgb(0x55, 0x52, 0x4A), 1);
+    // dark name strip: "P 3230", emblem, "PHILIPS"
+    let strip = Rect::new(54, 696, 604, 24);
+    cv.rounded(strip, 2, rgb(0x4A, 0x4A, 0x4C), rgb(0x34, 0x34, 0x36));
+    cv.bevel(strip, rgb(0x2A, 0x2A, 0x2C), rgb(0xF0, 0xEC, 0xE0));
+    cv.text(68, 700, "P 3230", rgb(0xE8, 0xE8, 0xE4), 1);
+    philips_shield(&mut cv, 346, 699, 0.6);
+    cv.text(590, 700, "PHILIPS", rgb(0xE8, 0xE8, 0xE4), 1);
+    // LEDs and small buttons under the right end of the strip
     for r in [LED_POWER, LED_TURBO, LED_HDD] {
         cv.fill(Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2), rgb(0x30, 0x2E, 0x2A));
     }
-    cv.text(450, 798, "TURBO", rgb(0x55, 0x52, 0x4A), 1);
-    cv.text(504, 798, "RESET", rgb(0x55, 0x52, 0x4A), 1);
-    cv.text(398, 798, "I / O", rgb(0x55, 0x52, 0x4A), 1);
-
-    // 5.25" drive A:
-    cv.rounded(Rect::new(BAY_A.x - 6, BAY_A.y - 4, BAY_A.w + 12, BAY_A.h + 8), 3, rgb(0x9C, 0x96, 0x88), rgb(0xA8, 0xA2, 0x94));
-    cv.rounded(BAY_A, 2, rgb(0xD0, 0xCA, 0xBA), rgb(0xC2, 0xBC, 0xAC));
-    cv.bevel(BAY_A, rgb(0xE8, 0xE4, 0xD8), rgb(0x8E, 0x88, 0x7A));
-    cv.text(BAY_A.x + 12, BAY_A.y + 6, "1.2 MB", rgb(0x6A, 0x66, 0x5C), 1);
-    cv.text(BAY_A.x + 12, BAY_A.y + 48, "A", rgb(0x45, 0x43, 0x3E), 1);
-    cv.fill(Rect::new(LED_A.x - 1, LED_A.y - 1, LED_A.w + 2, LED_A.h + 2), rgb(0x30, 0x2E, 0x2A));
-    // 3.5" drive B:
-    cv.rounded(Rect::new(BAY_B.x - 6, BAY_B.y - 4, BAY_B.w + 12, BAY_B.h + 8), 3, rgb(0x9C, 0x96, 0x88), rgb(0xA8, 0xA2, 0x94));
-    cv.rounded(BAY_B, 2, rgb(0xD0, 0xCA, 0xBA), rgb(0xC2, 0xBC, 0xAC));
-    cv.bevel(BAY_B, rgb(0xE8, 0xE4, 0xD8), rgb(0x8E, 0x88, 0x7A));
-    cv.text(BAY_B.x + 12, BAY_B.y + 4, "1.44 MB", rgb(0x6A, 0x66, 0x5C), 1);
-    cv.text(BAY_B.x + BAY_B.w - 20, BAY_B.y + 4, "B", rgb(0x45, 0x43, 0x3E), 1);
-    cv.fill(Rect::new(LED_B.x - 1, LED_B.y - 1, LED_B.w + 2, LED_B.h + 2), rgb(0x30, 0x2E, 0x2A));
-    cv.text(70, 864, "F12 = menu   klik op een diskettestation om een diskette te kiezen of uit te werpen", rgb(0xB8, 0xA8, 0x94), 1);
+    // ventilation louvres
+    for k in 0..19 {
+        let y = 734 + k * 9;
+        cv.fill(Rect::new(54, y, 486, 4), rgb(0x8A, 0x85, 0x78));
+        cv.fill(Rect::new(54, y, 486, 1), rgb(0x6E, 0x6A, 0x60));
+        cv.fill(Rect::new(54, y + 4, 486, 1), rgb(0xF0, 0xEC, 0xE0));
+    }
+    // drive frame
+    let frame = Rect::new(680, 692, 292, 212);
+    cv.rounded(frame, 4, rgb(0xC4, 0xBE, 0xAE), rgb(0xD2, 0xCC, 0xBC));
+    cv.bevel(frame, rgb(0x9A, 0x94, 0x86), rgb(0xF0, 0xEC, 0xE0));
+    for b in [BAY_B, BAY_A] {
+        cv.rounded(b, 2, rgb(0xDE, 0xD8, 0xC8), rgb(0xCE, 0xC8, 0xB8));
+        cv.bevel(b, rgb(0xF2, 0xEE, 0xE2), rgb(0x9A, 0x94, 0x86));
+    }
+    cv.text(BAY_B.x + BAY_B.w - 18, BAY_B.y + 6, "B", rgb(0x6A, 0x66, 0x5C), 1);
+    cv.text(BAY_A.x + BAY_A.w - 18, BAY_A.y + 6, "A", rgb(0x6A, 0x66, 0x5C), 1);
+    for r in [LED_A, LED_B] {
+        cv.fill(Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2), rgb(0x30, 0x2E, 0x2A));
+    }
+    cv.text(70, 934, "F12 = menu   klik op een diskettestation om een diskette te kiezen of uit te werpen", rgb(0xB8, 0xA8, 0x94), 1);
 }
 
 /// Drive bays, buttons and LEDs (change while running).
@@ -359,39 +355,45 @@ fn draw_dynamic(px: &mut [u32], st: &Lamps) {
     // buttons
     let btn = |cv: &mut Canvas, r: Rect, pressed: bool, top: u32, bot: u32| {
         let (t, b) = if pressed { (bot, top) } else { (top, bot) };
-        cv.rounded(r, 3, t, b);
+        cv.rounded(r, 2, t, b);
         cv.bevel(r, if pressed { shade(bot, 0.8) } else { mix(top, 0xFFFFFF, 0.4) }, shade(bot, 0.6));
     };
-    btn(&mut cv, BTN_POWER, st.power, rgb(0x6A, 0x66, 0x5E), rgb(0x45, 0x42, 0x3C));
     btn(&mut cv, BTN_TURBO, st.turbo, rgb(0xC8, 0xC2, 0xB2), rgb(0xA8, 0xA2, 0x92));
     btn(&mut cv, BTN_RESET, false, rgb(0xC8, 0xC2, 0xB2), rgb(0xA8, 0xA2, 0x92));
+    // big power switch beside the upper drive
+    btn(&mut cv, BTN_POWER, st.power, rgb(0xDA, 0xD4, 0xC4), rgb(0xB4, 0xAE, 0x9E));
+    let mark = if st.power { rgb(0x50, 0x50, 0x50) } else { rgb(0x90, 0x8A, 0x7C) };
+    cv.fill(Rect::new(BTN_POWER.x + 14, BTN_POWER.y + 10, 2, 12), mark);
 
-    // 5.25" slot and lever
-    let slot = Rect::new(BAY_A.x + 30, BAY_A.y + 26, 280, 12);
-    cv.fill(slot, rgb(0x10, 0x10, 0x10));
-    cv.bevel(slot, rgb(0x6A, 0x66, 0x5C), rgb(0xE8, 0xE4, 0xD8));
-    if st.disk[0] {
-        // black diskette jacket visible in the slot, lever turned down
-        cv.fill(Rect::new(slot.x + 6, slot.y + 3, slot.w - 12, 6), rgb(0x24, 0x24, 0x26));
-        cv.fill(Rect::new(slot.x + 6, slot.y + 3, slot.w - 12, 1), rgb(0x48, 0x48, 0x4A));
-        cv.fill(Rect::new(slot.x + 100, slot.y + 4, 60, 4), rgb(0xE8, 0xE2, 0xD0));
-        cv.rounded(Rect::new(BAY_A.x + 324, BAY_A.y + 10, 12, 48), 4, rgb(0x5A, 0x57, 0x50), rgb(0x3A, 0x38, 0x34));
-    } else {
-        cv.rounded(Rect::new(BAY_A.x + 300, BAY_A.y + 25, 44, 14), 4, rgb(0x5A, 0x57, 0x50), rgb(0x3A, 0x38, 0x34));
-    }
-    // 3.5" slot, flap and eject button
-    let slot = Rect::new(BAY_B.x + 30, BAY_B.y + 22, 190, 10);
-    cv.fill(slot, rgb(0x22, 0x22, 0x22));
-    cv.bevel(slot, rgb(0x55, 0x55, 0x55), rgb(0xE0, 0xDC, 0xD0));
+    // upper drive B: 3.5", slot with flap and push button
+    let slot = Rect::new(BAY_B.x + 24, BAY_B.y + 32, 150, 12);
+    cv.fill(slot, rgb(0x26, 0x26, 0x26));
+    cv.bevel(slot, rgb(0x55, 0x55, 0x55), rgb(0xF0, 0xEC, 0xE0));
     if st.disk[1] {
-        cv.fill(Rect::new(slot.x + 4, slot.y + 2, slot.w - 8, 6), rgb(0x24, 0x3A, 0x70));
-        cv.fill(Rect::new(slot.x + 4, slot.y + 2, slot.w - 8, 1), rgb(0x40, 0x5A, 0x95));
+        cv.fill(Rect::new(slot.x + 4, slot.y + 3, slot.w - 8, 6), rgb(0x24, 0x3A, 0x70));
+        cv.fill(Rect::new(slot.x + 4, slot.y + 3, slot.w - 8, 1), rgb(0x40, 0x5A, 0x95));
     } else {
-        cv.fill(Rect::new(slot.x + 3, slot.y + 3, slot.w - 6, 4), rgb(0x38, 0x38, 0x38));
+        cv.fill(Rect::new(slot.x + 3, slot.y + 4, slot.w - 6, 4), rgb(0x3A, 0x3A, 0x3A));
     }
-    let ej = Rect::new(BAY_B.x + 236, BAY_B.y + 34, 26, 12);
-    cv.rounded(ej, 2, rgb(0xB8, 0xB2, 0xA2), rgb(0x98, 0x92, 0x84));
-    cv.bevel(ej, rgb(0xE8, 0xE4, 0xD8), rgb(0x7A, 0x75, 0x69));
+    let ej = Rect::new(BAY_B.x + 184, BAY_B.y + 32, 26, 12);
+    cv.rounded(ej, 2, rgb(0xC4, 0xBE, 0xAE), rgb(0xA4, 0x9E, 0x90));
+    cv.bevel(ej, rgb(0xF0, 0xEC, 0xE0), rgb(0x7A, 0x75, 0x69));
+
+    // lower drive A: 5.25", slot with the turning lever in the middle
+    let slot = Rect::new(BAY_A.x + 24, BAY_A.y + 36, 216, 14);
+    cv.fill(slot, rgb(0x14, 0x14, 0x14));
+    cv.bevel(slot, rgb(0x55, 0x55, 0x55), rgb(0xF0, 0xEC, 0xE0));
+    let cx = slot.x + slot.w / 2;
+    if st.disk[0] {
+        // diskette jacket in the slot, lever turned down (closed)
+        cv.fill(Rect::new(slot.x + 4, slot.y + 4, slot.w - 8, 6), rgb(0x26, 0x26, 0x28));
+        cv.fill(Rect::new(slot.x + 4, slot.y + 4, slot.w - 8, 1), rgb(0x4A, 0x4A, 0x4C));
+        cv.rounded(Rect::new(cx - 7, slot.y - 22, 14, 58), 4, rgb(0xCE, 0xC8, 0xB8), rgb(0xA8, 0xA2, 0x94));
+        cv.bevel(Rect::new(cx - 7, slot.y - 22, 14, 58), rgb(0xF0, 0xEC, 0xE0), rgb(0x7A, 0x75, 0x69));
+    } else {
+        cv.rounded(Rect::new(cx - 30, slot.y, 60, 14), 4, rgb(0xCE, 0xC8, 0xB8), rgb(0xA8, 0xA2, 0x94));
+        cv.bevel(Rect::new(cx - 30, slot.y, 60, 14), rgb(0xF0, 0xEC, 0xE0), rgb(0x7A, 0x75, 0x69));
+    }
 }
 
 struct Lamps {
@@ -701,6 +703,8 @@ struct Ui {
     repeat_key: Option<Key>,
     repeat_at: Instant,
     mouse_was_down: bool,
+    /// last host mouse position over the picture (scene coordinates)
+    last_mouse: Option<(f32, f32)>,
     quit: bool,
 }
 
@@ -948,6 +952,62 @@ fn to_scene(win: &Window, mx: f32, my: f32) -> (f32, f32) {
     ((mx - ox) / s, (my - oy) / s)
 }
 
+// ----------------------------------------------------------------- mouse
+/// Virtual screen height the mouse driver uses for the current mode.
+fn mouse_height(m: &mut Machine) -> i32 {
+    match m.bus.ram[0x449] {
+        0x0F | 0x10 => 350,
+        0x00..=0x03 | 0x07 => (m.bus.ram[0x484] as i32 + 1).max(25) * 8,
+        _ => 200,
+    }
+}
+
+/// The built-in mouse driver's cursor, drawn over the PC's picture.
+fn draw_mouse_cursor(m: &mut Machine, px: &mut [u32], sw: usize, sh: usize) {
+    let ms = &m.bus.mouse;
+    if !ms.used || !ms.enabled || ms.visible < 0 || sw == 0 || sh == 0 {
+        return;
+    }
+    let (x, y) = (ms.ix(), ms.iy());
+    let (hx, hy) = (ms.hot_x, ms.hot_y);
+    let vh = mouse_height(m).max(1);
+    if m.bus.ega.is_text() {
+        // inverted character cell
+        let cols = (sw / 8).max(1);
+        let rows = (vh / 8).max(1) as usize;
+        let cw = sw / cols;
+        let ch = (sh / rows).max(1);
+        let c = ((x.max(0) as usize) * cols / 640).min(cols - 1);
+        let r = ((y.max(0) as usize) / 8).min(rows - 1);
+        for yy in r * ch..((r + 1) * ch).min(sh) {
+            for xx in c * cw..((c + 1) * cw).min(sw) {
+                px[yy * sw + xx] ^= 0x00FF_FFFF;
+            }
+        }
+        return;
+    }
+    // arrow: '#' white, '.' black outline
+    const ARROW: [&str; 16] = [
+        ".", "..", ".#.", ".##.", ".###.", ".####.", ".#####.", ".######.", ".#######.", ".########.", ".#####....", ".##.##.", ".#..##.", "....##.", "    .##.", "    ....",
+    ];
+    let sx0 = (x - hx) as i64 * sw as i64 / 640;
+    let sy0 = (y - hy) as i64 * sh as i64 / vh as i64;
+    for (ry, row) in ARROW.iter().enumerate() {
+        for (rx, c) in row.chars().enumerate() {
+            let col = match c {
+                '#' => 0x00FF_FFFF,
+                '.' => 0,
+                _ => continue,
+            };
+            let px_x = sx0 + rx as i64;
+            let px_y = sy0 + ry as i64;
+            if px_x >= 0 && px_y >= 0 && (px_x as usize) < sw && (px_y as usize) < sh {
+                px[px_y as usize * sw + px_x as usize] = col;
+            }
+        }
+    }
+}
+
 // ----------------------------------------------------------------- main loop
 pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
     let scale = if cfg.window_scale >= 1.9 { Scale::X2 } else { Scale::X1 };
@@ -992,6 +1052,7 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
         repeat_key: None,
         repeat_at: Instant::now(),
         mouse_was_down: false,
+        last_mouse: None,
         quit: false,
     };
     let mut last = Instant::now();
@@ -1081,6 +1142,28 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
         let pos = win.get_mouse_pos(MouseMode::Discard).map(|(x, y)| to_scene(&win, x, y));
         let over_ui = pos.map(|(x, y)| [BAY_A, BAY_B, BTN_POWER, BTN_TURBO, BTN_RESET].iter().any(|r| r.contains(x, y))).unwrap_or(false);
         win.set_cursor_style(if over_ui && !ui.menu_open { CursorStyle::OpenHand } else { CursorStyle::Arrow });
+        // the host mouse over the picture is the PC's mouse
+        let glass = Rect::new(GX, GY, GW, GH);
+        let on_screen = ui.powered && !ui.menu_open && pos.map(|(x, y)| glass.contains(x, y)).unwrap_or(false);
+        win.set_cursor_visibility(!on_screen);
+        if on_screen {
+            let (x, y) = pos.unwrap();
+            if let Some((lx, ly)) = ui.last_mouse {
+                let vh = mouse_height(&mut m) as f32;
+                // one host pixel on the tube is one PC pixel; the driver
+                // default is 8 mickeys per 8 pixels across, 16 down
+                let mx = ((x - lx) * 640.0 / GW as f32) as f64;
+                let my = ((y - ly) * vh / GH as f32 * 2.0) as f64;
+                m.bus.mouse.motion(mx, my);
+                let b = (win.get_mouse_down(MouseButton::Left) as u8) | ((win.get_mouse_down(MouseButton::Right) as u8) << 1) | ((win.get_mouse_down(MouseButton::Middle) as u8) << 2);
+                m.bus.mouse.set_buttons(b);
+                m.bus.serial.motion(mx, my, b);
+            }
+            ui.last_mouse = Some((x, y));
+        } else if ui.last_mouse.take().is_some() {
+            m.bus.mouse.set_buttons(0);
+            m.bus.serial.motion(0.0, 0.0, 0);
+        }
         if down && !ui.mouse_was_down
             && let Some((x, y)) = pos
         {
@@ -1137,6 +1220,7 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
         let since = ui.power_changed.elapsed().as_secs_f32();
         if ui.powered {
             let (sw, sh) = m.bus.ega.render(&mut screen);
+            draw_mouse_cursor(&mut m, &mut screen, sw, sh);
             // the tube needs a moment to warm up
             let warm = (since / 1.6).clamp(0.0, 1.0);
             crt.draw(&mut frame, &screen, sw.max(1), sh.max(1), ui.cfg.crt_effect, warm.powf(0.6), None);
