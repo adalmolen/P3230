@@ -1116,7 +1116,11 @@ impl Bios {
         let font = Self::font_ptr(bus);
         let fh = if chh == 0 { 8 } else { chh };
         let mut glyph = [0u8; 16];
-        if fh == 8 && ch >= 128 {
+        // Only the CGA-compatible modes 4-6 take characters 80h-FFh from the
+        // INT 1Fh table; in the EGA modes the INT 43h table holds all 256
+        // characters (programs like Sierra's AGI rely on that, and DISPLAY.SYS
+        // may leave INT 1Fh pointing at its own table).
+        if fh == 8 && ch >= 128 && matches!(mode, 4..=6) {
             let (s, o) = Self::get_vec(bus, 0x1F);
             let base = lin(s, o);
             for (i, g) in glyph.iter_mut().take(8).enumerate() {
@@ -1435,6 +1439,15 @@ impl Bios {
     fn int10(&mut self, cpu: &mut Cpu, bus: &mut Bus) {
         let ah = cpu.ah();
         let al = cpu.al();
+        if bus.trace_int10 && (ah != 0x0E || Self::vmode(bus) >= 4) {
+            let (s43, o43) = Self::get_vec(bus, 0x43);
+            let (s1f, o1f) = Self::get_vec(bus, 0x1F);
+            eprintln!(
+                "int10 {:04X}:{:04X} ax={:04X} bx={:04X} cx={:04X} dx={:04X} es={:04X} bp={:04X} mode={:02X} i43={:04X}:{:04X} i1f={:04X}:{:04X}",
+                cpu.sregs[CS].sel, cpu.ip, cpu.regs[AX], cpu.regs[BX], cpu.regs[CX], cpu.regs[DX],
+                cpu.sregs[ES].sel, cpu.regs[BP], Self::vmode(bus), s43, o43, s1f, o1f
+            );
+        }
         match ah {
             0x00 => self.set_mode(bus, al),
             0x01 => {
