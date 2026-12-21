@@ -20,6 +20,7 @@ struct Args {
     headless: bool,
     seconds: f64,
     type_text: Vec<(f64, String)>,
+    mouse_moves: Vec<(f64, f64, f64, u8)>,
     screenshot: Option<PathBuf>,
     dump_text: bool,
     fast: bool,
@@ -59,6 +60,7 @@ fn parse_args() -> Args {
         headless: false,
         seconds: 10.0,
         type_text: Vec::new(),
+        mouse_moves: Vec::new(),
         screenshot: None,
         dump_text: false,
         fast: false,
@@ -81,6 +83,15 @@ fn parse_args() -> Args {
                 let v = val();
                 let (t, txt) = v.split_once(':').unwrap_or(("0", &v));
                 a.type_text.push((t.parse().unwrap_or(0.0), txt.replace('^', "\n")));
+            }
+            "--mouse" => {
+                // "seconds:dx,dy,buttons" - move the mouse in headless runs
+                let v = val();
+                if let Some((t, rest)) = v.split_once(':') {
+                    let f: Vec<&str> = rest.split(',').collect();
+                    let n = |i: usize| f.get(i).and_then(|x| x.trim().parse::<f64>().ok()).unwrap_or(0.0);
+                    a.mouse_moves.push((t.parse().unwrap_or(0.0), n(0), n(1), n(2) as u8));
+                }
             }
             "--screenshot" => a.screenshot = Some(val().into()),
             "--dump-text" => a.dump_text = true,
@@ -230,6 +241,14 @@ fn main() {
                     for c in codes.drain(..) {
                         m.key(c);
                     }
+                }
+            }
+            for &(at, dx, dy, b) in &args.mouse_moves {
+                let when = (at * CPU_HZ as f64) as u64;
+                if when > t - slice && when <= t {
+                    m.bus.mouse.motion(dx, dy);
+                    m.bus.mouse.set_buttons(b);
+                    m.bus.serial.motion(dx, dy, b);
                 }
             }
             m.periodic();

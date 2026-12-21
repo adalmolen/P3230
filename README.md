@@ -82,7 +82,9 @@ DOS programs can use it in two ways:
 
 * **Without a driver**: the BIOS has a built-in mouse driver. Programs and
   games that look for a mouse (INT 33h) find it straight away; you do not
-  need to load MOUSE.COM.
+  need to load MOUSE.COM or MOUSE.SYS. Sierra SCI games (such as Space
+  Quest III) use it when you choose a Microsoft compatible mouse in their
+  setup.
 * **Serial mouse on COM1**: for drivers that talk to the hardware
   themselves, such as MOUSE.COM, CTMOUSE or Windows 3.x (choose "Microsoft
   Serial Mouse" on COM1 there). If you load such a driver, it takes over

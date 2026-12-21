@@ -357,6 +357,21 @@ impl Bios {
         (u16::from_le_bytes([bus.ram[a + 2], bus.ram[a + 3]]), u16::from_le_bytes([bus.ram[a], bus.ram[a + 1]]))
     }
 
+    /// MS-DOS (and FreeDOS) point INT 33h at an IRET while they start up,
+    /// which hides the mouse driver in ROM. A real PC would load a mouse
+    /// driver after that; we put our ROM driver back whenever INT 33h points
+    /// at a bare IRET. A driver loaded later (MOUSE.COM, CTMOUSE) is left alone.
+    pub fn keep_mouse_vector(&self, bus: &mut Bus) {
+        let (seg, off) = Self::get_vec(bus, 0x33);
+        if seg == ROM_SEG && off == self.entry[0x33] {
+            return;
+        }
+        let target = lin(seg, off) as usize;
+        if (seg == 0 && off == 0) || (target < 0xA0000 && bus.ram[target] == 0xCF) {
+            Self::set_vec(bus, 0x33, ROM_SEG, self.entry[0x33]);
+        }
+    }
+
     /// Initialise interrupt vectors and the BIOS data area (POST work).
     pub fn init_tables(&mut self, bus: &mut Bus, warm: bool) {
         for v in 0..=0x77u16 {
@@ -479,6 +494,9 @@ impl Bios {
         cpu.regs[DX] = ms.iy() as u16;
         cpu.regs[SI] = ms.mickey_x as i32 as u16;
         cpu.regs[DI] = ms.mickey_y as i32 as u16;
+        if bus.trace_int33 {
+            eprintln!("int33 handler {:04X}:{:04X} ev={:04X} pos={},{} btn={}", seg, off, ev, cpu.regs[CX], cpu.regs[DX], cpu.regs[BX]);
+        }
         let o = OFF_MOUSE_HANDLER as usize;
         bus.rom[o..o + 2].copy_from_slice(&off.to_le_bytes());
         bus.rom[o + 2..o + 4].copy_from_slice(&seg.to_le_bytes());
@@ -499,6 +517,13 @@ impl Bios {
         let ax = cpu.regs[AX];
         let (bx, cx, dx) = (cpu.regs[BX], cpu.regs[CX], cpu.regs[DX]);
         bus.mouse.used = true;
+        if bus.trace_int33 {
+            eprintln!(
+                "int33 ax={:04X} bx={:04X} cx={:04X} dx={:04X} es={:04X} si={:04X} di={:04X} pos={},{} btn={}",
+                ax, bx, cx, dx, cpu.sregs[ES].sel, cpu.regs[SI], cpu.regs[DI],
+                bus.mouse.ix(), bus.mouse.iy(), bus.mouse.buttons
+            );
+        }
         match ax {
             0x00 | 0x21 => {
                 let h = Self::mouse_height(bus);

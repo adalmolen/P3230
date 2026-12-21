@@ -373,7 +373,7 @@ impl Machine {
             }
             let before = self.cpu.cycles;
             self.bus.now = before;
-            if self.bus.trace_rom || self.bus.trace_ega || self.bus.trace_int10 {
+            if self.bus.trace_rom || self.bus.trace_ega || self.bus.trace_int10 || self.bus.trace_int33 {
                 self.bus.trace_ip = (self.cpu.sregs[CS].sel, self.cpu.ip);
             }
             let r = self.cpu.step(&mut self.bus);
@@ -432,6 +432,7 @@ impl Machine {
 
     /// Housekeeping: write host drive changes back once DOS is idle.
     pub fn periodic(&mut self) {
+        self.bios.keep_mouse_vector(&mut self.bus);
         let now = self.cpu.cycles;
         if now - self.last_sync_check < CPU_HZ {
             return;
