@@ -41,8 +41,8 @@ impl Rect {
 const BAY_A: Rect = Rect::new(694, 806, 264, 88);
 const BAY_B: Rect = Rect::new(694, 704, 226, 86);
 const BTN_POWER: Rect = Rect::new(928, 708, 30, 78);
-const BTN_TURBO: Rect = Rect::new(560, 760, 34, 16);
-const BTN_RESET: Rect = Rect::new(608, 760, 34, 16);
+const BTN_TURBO: Rect = Rect::new(550, 758, 46, 18);
+const BTN_RESET: Rect = Rect::new(604, 758, 46, 18);
 const LED_POWER: Rect = Rect::new(566, 734, 10, 5);
 const LED_TURBO: Rect = Rect::new(594, 734, 10, 5);
 const LED_HDD: Rect = Rect::new(622, 734, 10, 5);
@@ -193,6 +193,23 @@ fn draw_text(px: &mut [u32], stride: usize, x: usize, y: usize, s: &str, c: u32,
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/// Small 8x8 lettering (button labels).
+fn draw_text8(px: &mut [u32], stride: usize, x: usize, y: usize, s: &str, c: u32) {
+    let rows = px.len() / stride;
+    for (i, ch) in s.chars().enumerate() {
+        let g = cp437(ch) as usize * 8;
+        for row in 0..8 {
+            let bits = crate::ega::FONT8[g + row];
+            for col in 0..8 {
+                let (xx, yy) = (x + i * 8 + col, y + row);
+                if bits & (0x80 >> col) != 0 && xx < stride && yy < rows {
+                    px[yy * stride + xx] = c;
                 }
             }
         }
@@ -360,6 +377,12 @@ fn draw_dynamic(px: &mut [u32], st: &Lamps) {
     };
     btn(&mut cv, BTN_TURBO, st.turbo, rgb(0xC8, 0xC2, 0xB2), rgb(0xA8, 0xA2, 0x92));
     btn(&mut cv, BTN_RESET, false, rgb(0xC8, 0xC2, 0xB2), rgb(0xA8, 0xA2, 0x92));
+    // printed labels, moving down with the button when it is pressed
+    for (r, label, pressed) in [(BTN_TURBO, "TURBO", st.turbo), (BTN_RESET, "RESET", false)] {
+        let x = r.x + (r.w - label.len() * 8) / 2;
+        let y = r.y + (r.h - 8) / 2 + pressed as usize;
+        draw_text8(cv.px, W, x, y, label, rgb(0x4A, 0x46, 0x3E));
+    }
     // big power switch beside the upper drive
     btn(&mut cv, BTN_POWER, st.power, rgb(0xDA, 0xD4, 0xC4), rgb(0xB4, 0xAE, 0x9E));
     let mark = if st.power { rgb(0x50, 0x50, 0x50) } else { rgb(0x90, 0x8A, 0x7C) };
@@ -703,6 +726,7 @@ struct Ui {
     repeat_key: Option<Key>,
     repeat_at: Instant,
     mouse_was_down: bool,
+    cursor_hidden: bool,
     /// last host mouse position over the picture (scene coordinates)
     last_mouse: Option<(f32, f32)>,
     quit: bool,
@@ -1052,6 +1076,7 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
         repeat_key: None,
         repeat_at: Instant::now(),
         mouse_was_down: false,
+        cursor_hidden: false,
         last_mouse: None,
         quit: false,
     };
@@ -1138,27 +1163,41 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
         }
 
         // mouse: drives, buttons, menu
-        let down = win.get_mouse_down(MouseButton::Left);
+        // presses since the last frame, so short clicks are never lost
+        let presses = win.take_mouse_presses();
+        let down = win.get_mouse_down(MouseButton::Left) || presses & 1 != 0;
         let pos = win.get_mouse_pos(MouseMode::Discard).map(|(x, y)| to_scene(&win, x, y));
         let over_ui = pos.map(|(x, y)| [BAY_A, BAY_B, BTN_POWER, BTN_TURBO, BTN_RESET].iter().any(|r| r.contains(x, y))).unwrap_or(false);
         win.set_cursor_style(if over_ui && !ui.menu_open { CursorStyle::OpenHand } else { CursorStyle::Arrow });
         // the host mouse over the picture is the PC's mouse
         let glass = Rect::new(GX, GY, GW, GH);
         let on_screen = ui.powered && !ui.menu_open && pos.map(|(x, y)| glass.contains(x, y)).unwrap_or(false);
-        win.set_cursor_visibility(!on_screen);
+        // macOS counts hide/show calls, so only call it when it changes
+        if ui.cursor_hidden != on_screen {
+            win.set_cursor_visibility(!on_screen);
+            ui.cursor_hidden = on_screen;
+        }
         if on_screen {
             let (x, y) = pos.unwrap();
-            if let Some((lx, ly)) = ui.last_mouse {
-                let vh = mouse_height(&mut m) as f32;
-                // one host pixel on the tube is one PC pixel; the driver
-                // default is 8 mickeys per 8 pixels across, 16 down
-                let mx = ((x - lx) * 640.0 / GW as f32) as f64;
-                let my = ((y - ly) * vh / GH as f32 * 2.0) as f64;
-                m.bus.mouse.motion(mx, my);
-                let b = (win.get_mouse_down(MouseButton::Left) as u8) | ((win.get_mouse_down(MouseButton::Right) as u8) << 1) | ((win.get_mouse_down(MouseButton::Middle) as u8) << 2);
-                m.bus.mouse.set_buttons(b);
-                m.bus.serial.motion(mx, my, b);
-            }
+            let held = (win.get_mouse_down(MouseButton::Left) as u8)
+                | ((win.get_mouse_down(MouseButton::Right) as u8) << 1)
+                | ((win.get_mouse_down(MouseButton::Middle) as u8) << 2);
+            // a click shorter than a frame still counts: it is pressed in
+            // this frame and released in the next one
+            let b = held | presses;
+            let vh = mouse_height(&mut m) as f32;
+            // the picture fills the glass: map the host pointer straight
+            // onto the driver's virtual screen (640 wide)
+            let vx = ((x - GX as f32) * 640.0 / GW as f32) as f64;
+            let vy = ((y - GY as f32) * vh / GH as f32) as f64;
+            let (dx, dy) = match ui.last_mouse {
+                Some((lx, ly)) => (((x - lx) * 640.0 / GW as f32) as f64, ((y - ly) * vh / GH as f32) as f64),
+                None => (0.0, 0.0),
+            };
+            m.bus.mouse.move_to(vx, vy, dx, dy);
+            m.bus.mouse.set_buttons(b);
+            // the serial mouse only reports movement (in mickeys)
+            m.bus.serial.motion(dx, dy * 2.0, b);
             ui.last_mouse = Some((x, y));
         } else if ui.last_mouse.take().is_some() {
             m.bus.mouse.set_buttons(0);
