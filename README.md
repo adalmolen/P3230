@@ -9,6 +9,25 @@ Het is een volledig zelfstandig programma in Rust. Er zit geen DOSBox,
 ScummVM of andere emulator in: processor, BIOS, videokaart, geluidskaart en
 schijven zijn allemaal zelf geschreven.
 
+## Kant-en-klaar starten
+
+Je hoeft niets te installeren of te bouwen.
+
+* **macOS** (Apple Silicon en Intel, macOS 11 of nieuwer): pak
+  `p3230-macos-universal.zip` uit en sleep **Philips P3230** naar
+  Programma's. De app is niet bij Apple geregistreerd, dus de eerste keer
+  opent macOS hem niet zomaar. Klik dan met de rechtermuisknop (of Control-klik)
+  op de app, kies **Open** en daarna nog eens **Open**. Lukt dat niet, ga dan
+  naar Systeeminstellingen > Privacy en beveiliging en klik op
+  **Open toch**. Daarna start hij gewoon met een dubbelklik.
+* **Windows** (10 en 11, 64-bit): pak `p3230-windows-x64.zip` uit en
+  dubbelklik op `p3230.exe`. Toont Windows SmartScreen een melding, klik dan
+  op **Meer informatie** en daarna op **Toch uitvoeren**.
+* **Linux** (x86_64 of ARM64, elke distributie vanaf ongeveer 2014): pak
+  `p3230-linux-x86_64.tar.gz` (of `-arm64`) uit en start `./p3230`. Het
+  programma werkt met X11 en Wayland. Voor geluid gebruikt het ALSA (op
+  vrijwel elke desktop al aanwezig, ook met PulseAudio of PipeWire).
+
 ## Wat er wordt nagebootst
 
 | Onderdeel | Emulatie |
@@ -140,7 +159,7 @@ p3230 --no-host               zonder D:
 p3230 --help                  alle opties
 ```
 
-## Zelf bouwen
+## Zelf bouwen (niet nodig)
 
 Je hebt Rust nodig (https://rustup.rs). Daarna:
 
