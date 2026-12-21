@@ -5,7 +5,7 @@ colour monitor, system unit, LEDs, diskette drives and the sounds of the fan,
 hard disk and diskette drives. You install your own MS-DOS 6.22 on it and run
 real DOS programs and games.
 
-It is a fully self-contained program written in Rust. There is no DOSBox,
+It is a fully self-contained program written in Rust with the help of Claude.ai (Opus 5.5). There is no DOSBox,
 ScummVM or any other emulator inside: the processor, BIOS, video card, sound
 card and disks are all written from scratch.
 
