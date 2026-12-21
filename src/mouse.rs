@@ -121,6 +121,29 @@ impl Mouse {
         self.events |= 1;
     }
 
+    /// Host pointer at virtual-screen position (vx, vy), moved (dx, dy)
+    /// virtual pixels since the last frame: put the PC's pointer exactly
+    /// there, so it never drifts away from the host's. The mickeys follow
+    /// the host's movement, also when a program keeps re-centring the
+    /// pointer to read them.
+    pub fn move_to(&mut self, vx: f64, vy: f64, dx: f64, dy: f64) {
+        if !self.enabled {
+            return;
+        }
+        let nx = vx.clamp(self.min_x as f64, self.max_x as f64 + 0.999);
+        let ny = vy.clamp(self.min_y as f64, self.max_y as f64 + 0.999);
+        let moved = nx as i32 != self.x as i32 || ny as i32 != self.y as i32;
+        self.x = nx;
+        self.y = ny;
+        if dx != 0.0 || dy != 0.0 {
+            self.mickey_x += dx * self.ratio_x / 8.0;
+            self.mickey_y += dy * self.ratio_y / 8.0;
+            self.events |= 1;
+        } else if moved {
+            self.events |= 1;
+        }
+    }
+
     /// New button state from the host.
     pub fn set_buttons(&mut self, b: u8) {
         if !self.enabled {
@@ -319,5 +342,24 @@ impl SerialMouse {
         }
         self.irq = self.irq_line();
         self.irq && !before
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn move_to_follows_host_and_counts_mickeys() {
+        let mut m = Mouse::new();
+        m.reset(200);
+        m.move_to(100.0, 50.0, 0.0, 0.0);
+        assert_eq!((m.ix(), m.iy()), (100, 50));
+        m.move_to(108.0, 54.0, 8.0, 4.0);
+        assert_eq!((m.ix(), m.iy()), (108, 54));
+        assert_eq!((m.mickey_x as i32, m.mickey_y as i32), (8, 8));
+        // outside the program's range: clamped, never lost
+        m.move_to(900.0, -5.0, 0.0, 0.0);
+        assert_eq!((m.ix(), m.iy()), (639, 0));
     }
 }

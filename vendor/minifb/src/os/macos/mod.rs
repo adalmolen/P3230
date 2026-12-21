@@ -492,6 +492,14 @@ impl Window {
         }
     }
 
+    /// state[5] collects presses since the last call (see OSXWindowFrameView.m)
+    #[inline]
+    pub fn take_mouse_presses(&mut self) -> u8 {
+        let p = self.shared_data.state[5];
+        self.shared_data.state[5] = 0;
+        p
+    }
+
     #[inline]
     pub fn get_mouse_down(&self, button: MouseButton) -> bool {
         match button {

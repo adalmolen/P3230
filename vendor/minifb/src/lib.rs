@@ -756,6 +756,21 @@ impl Window {
         self.0.get_mouse_down(button)
     }
 
+    /// Buttons pressed since the last call (bit 0 left, bit 1 right,
+    /// bit 2 middle), so a click shorter than one frame is not lost.
+    /// Only macOS records these; elsewhere this returns 0.
+    #[inline]
+    pub fn take_mouse_presses(&mut self) -> u8 {
+        #[cfg(target_os = "macos")]
+        {
+            self.0.take_mouse_presses()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            0
+        }
+    }
+
     /// Get the current movement of the scroll wheel.
     /// Scroll wheel can mean different thing depending on the device attach.
     /// For example on Mac with trackpad "scroll wheel" means two finger
