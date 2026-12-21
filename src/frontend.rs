@@ -322,7 +322,7 @@ fn draw_scene(bg: &mut [u32]) {
     for r in [LED_A, LED_B] {
         cv.fill(Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2), rgb(0x30, 0x2E, 0x2A));
     }
-    cv.text(70, 934, "F12 = menu   klik op een diskettestation om een diskette te kiezen of uit te werpen", rgb(0xB8, 0xA8, 0x94), 1);
+    cv.text(70, 934, "F12 = menu   click a diskette drive to insert or eject a diskette", rgb(0xB8, 0xA8, 0x94), 1);
 }
 
 /// Drive bays, buttons and LEDs (change while running).
@@ -709,28 +709,28 @@ struct Ui {
 }
 
 fn yes_no(b: bool) -> &'static str {
-    if b { "aan" } else { "uit" }
+    if b { "on" } else { "off" }
 }
 
 impl Ui {
     fn label(&self, m: &Machine, a: Action) -> String {
-        let dname = |d: usize| m.floppy_name(d).unwrap_or_else(|| "leeg".into());
+        let dname = |d: usize| m.floppy_name(d).unwrap_or_else(|| "empty".into());
         match a {
-            Action::Pick(0) => format!("Diskette A: 5¼\" kiezen...    [{}]", short(&dname(0), 14)),
-            Action::Pick(_) => format!("Diskette B: 3½\" kiezen...    [{}]", short(&dname(1), 14)),
-            Action::Eject(0) => "Diskette A: uitwerpen".into(),
-            Action::Eject(_) => "Diskette B: uitwerpen".into(),
-            Action::NewDisk(0) => "Nieuwe lege diskette in A: (1.2 MB)...".into(),
-            Action::NewDisk(_) => "Nieuwe lege diskette in B: (1.44 MB)...".into(),
-            Action::SyncHost => "Host-map (D:) nu wegschrijven".into(),
-            Action::Turbo => format!("Turbo (zo snel mogelijk)       {}", yes_no(m.bus.turbo)),
-            Action::Crt => format!("CRT-beeld (scanlines, glas)    {}", yes_no(self.cfg.crt_effect)),
-            Action::Sounds => format!("Geluid van drives en ventilator {}", yes_no(m.bus.sfx.enabled)),
+            Action::Pick(0) => format!("Diskette A: 5¼\" insert...    [{}]", short(&dname(0), 14)),
+            Action::Pick(_) => format!("Diskette B: 3½\" insert...    [{}]", short(&dname(1), 14)),
+            Action::Eject(0) => "Diskette A: eject".into(),
+            Action::Eject(_) => "Diskette B: eject".into(),
+            Action::NewDisk(0) => "New blank diskette in A: (1.2 MB)...".into(),
+            Action::NewDisk(_) => "New blank diskette in B: (1.44 MB)...".into(),
+            Action::SyncHost => "Write host folder (D:) now".into(),
+            Action::Turbo => format!("Turbo (as fast as possible)    {}", yes_no(m.bus.turbo)),
+            Action::Crt => format!("CRT look (scanlines, glass)    {}", yes_no(self.cfg.crt_effect)),
+            Action::Sounds => format!("Drive and fan sounds           {}", yes_no(m.bus.sfx.enabled)),
             Action::Volume => format!("Volume  ◄ {:3}% ►", (m.bus.volume * 100.0).round() as i32),
-            Action::CtrlAltDel => "Ctrl+Alt+Del (warme start)".into(),
-            Action::Reset => "Reset-knop (koude start)".into(),
-            Action::Power => "Aan/uit-schakelaar".into(),
-            Action::Quit => "Afsluiten".into(),
+            Action::CtrlAltDel => "Ctrl+Alt+Del (warm boot)".into(),
+            Action::Reset => "Reset button (cold boot)".into(),
+            Action::Power => "Power switch".into(),
+            Action::Quit => "Quit".into(),
         }
     }
 
@@ -745,12 +745,12 @@ impl Ui {
     fn do_action(&mut self, m: &mut Machine, a: Action) {
         match a {
             Action::Pick(d) => {
-                let title = if d == 0 { "Diskette voor station A: (5¼\" 1.2 MB)" } else { "Diskette voor station B: (3½\" 1.44 MB)" };
+                let title = if d == 0 { "Diskette for drive A: (5¼\" 1.2 MB)" } else { "Diskette for drive B: (3½\" 1.44 MB)" };
                 let pick = rfd::FileDialog::new()
                     .set_title(title)
                     .set_directory(self.floppy_dir())
-                    .add_filter("Diskette-images", &["img", "ima", "vfd", "flp", "dsk", "IMG", "IMA"])
-                    .add_filter("Alle bestanden", &["*"])
+                    .add_filter("Diskette images", &["img", "ima", "vfd", "flp", "dsk", "IMG", "IMA"])
+                    .add_filter("All files", &["*"])
                     .pick_file();
                 if let Some(p) = pick {
                     self.insert(m, d, &p);
@@ -760,28 +760,28 @@ impl Ui {
                 if m.bus.floppy[d].is_some() {
                     m.eject_floppy(d);
                     self.set_floppy_cfg(d, None);
-                    self.message(format!("{}: uitgeworpen", drive_letter(d)));
+                    self.message(format!("{}: ejected", drive_letter(d)));
                 }
             }
             Action::NewDisk(d) => {
                 let size = if d == 0 { 1_228_800 } else { 1_474_560 };
                 let _ = std::fs::create_dir_all(self.floppy_dir());
                 let p = rfd::FileDialog::new()
-                    .set_title("Nieuwe diskette opslaan als")
+                    .set_title("Save new diskette as")
                     .set_directory(self.floppy_dir())
-                    .set_file_name("NIEUW.IMG")
+                    .set_file_name("NEW.IMG")
                     .save_file();
                 if let Some(p) = p {
                     match disk::create_formatted_floppy(&p, size) {
                         Ok(()) => self.insert(m, d, &p),
-                        Err(e) => self.message(format!("Fout: {}", e)),
+                        Err(e) => self.message(format!("Error: {}", e)),
                     }
                 }
             }
             Action::SyncHost => {
                 m.sync_host_now();
                 let n = m.bus.hostfs.as_ref().map(|f| f.log.len()).unwrap_or(0);
-                self.message(format!("D: weggeschreven ({} wijzigingen totaal)", n));
+                self.message(format!("D: written ({} changes in total)", n));
             }
             Action::Turbo => {
                 m.bus.turbo = !m.bus.turbo;
@@ -834,7 +834,7 @@ impl Ui {
                 let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                 self.message(format!("{}: {}", drive_letter(d), name));
             }
-            Err(e) => self.message(format!("{}: kan {} niet openen: {}", drive_letter(d), p.display(), e)),
+            Err(e) => self.message(format!("{}: cannot open {}: {}", drive_letter(d), p.display(), e)),
         }
     }
 
@@ -905,7 +905,7 @@ impl Ui {
             cv.text(x + w - 8, y + r * 16, "║", grey, 1);
         }
         cv.text(x, y + (rows - 1) * 16, &line('╚', '═', '╝'), grey, 1);
-        let title = " PHILIPS P3230  -  Bedieningspaneel ";
+        let title = " PHILIPS P3230  -  Control panel ";
         cv.text(x + (w - title.len() * 8) / 2, y, title, yellow, 1);
         for (i, a) in MENU.iter().enumerate() {
             let yy = iy + i * rh;
@@ -917,7 +917,7 @@ impl Ui {
                 cv.text(x + 24, yy, &s, white, 1);
             }
         }
-        let help = "Pijltjes = kiezen   Enter = uitvoeren   Esc = terug";
+        let help = "Arrows = select   Enter = run   Esc = back";
         cv.text(x + 24, y + (rows - 2) * 16, &help, grey, 1);
     }
 

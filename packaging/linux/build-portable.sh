@@ -23,6 +23,6 @@ for pair in x86_64:x86_64 aarch64:arm64; do
   d="dist/p3230-linux-$name"
   mkdir -p "$d"
   cp target/$a-unknown-linux-gnu/release/p3230 "$d/p3230"
-  cp README.md "$d/HANDLEIDING.md"
+  cp README.md "$d/MANUAL.md"
   tar -C dist -czf "dist/p3230-linux-$name.tar.gz" "p3230-linux-$name"
 done

@@ -1,216 +1,217 @@
-# Philips P3230: een 80286-pc uit 1988 als programma
+# Philips P3230: a 1988 80286 PC as an application
 
-Dit programma bootst een Philips P3230 personal computer na, compleet met
-kleurenmonitor, systeemkast, LEDs, diskettestations en de geluiden van
-ventilator, harde schijf en diskettedrives. Je installeert er je eigen
-MS-DOS 6.22 op en draait er echte DOS-programma's en spellen mee.
+This application recreates a Philips P3230 personal computer, complete with
+colour monitor, system unit, LEDs, diskette drives and the sounds of the fan,
+hard disk and diskette drives. You install your own MS-DOS 6.22 on it and run
+real DOS programs and games.
 
-Het is een volledig zelfstandig programma in Rust. Er zit geen DOSBox,
-ScummVM of andere emulator in: processor, BIOS, videokaart, geluidskaart en
-schijven zijn allemaal zelf geschreven.
+It is a fully self-contained program written in Rust. There is no DOSBox,
+ScummVM or any other emulator inside: the processor, BIOS, video card, sound
+card and disks are all written from scratch.
 
-## Kant-en-klaar starten
+## Ready to run
 
-Je hoeft niets te installeren of te bouwen.
+There is nothing to install or build.
 
-* **macOS** (Apple Silicon en Intel, macOS 11 of nieuwer): pak
-  `p3230-macos-universal.zip` uit en sleep **Philips P3230** naar
-  Programma's. De app is niet bij Apple geregistreerd, dus de eerste keer
-  opent macOS hem niet zomaar. Klik dan met de rechtermuisknop (of Control-klik)
-  op de app, kies **Open** en daarna nog eens **Open**. Lukt dat niet, ga dan
-  naar Systeeminstellingen > Privacy en beveiliging en klik op
-  **Open toch**. Daarna start hij gewoon met een dubbelklik.
-* **Windows** (10 en 11, 64-bit): pak `p3230-windows-x64.zip` uit en
-  dubbelklik op `p3230.exe`. Toont Windows SmartScreen een melding, klik dan
-  op **Meer informatie** en daarna op **Toch uitvoeren**.
-* **Linux** (x86_64 of ARM64, elke distributie vanaf ongeveer 2014): pak
-  `p3230-linux-x86_64.tar.gz` (of `-arm64`) uit en start `./p3230`. Het
-  programma werkt met X11 en Wayland. Voor geluid gebruikt het ALSA (op
-  vrijwel elke desktop al aanwezig, ook met PulseAudio of PipeWire).
+* **macOS** (Apple Silicon and Intel, macOS 11 or newer): unzip
+  `p3230-macos-universal.zip` and drag **Philips P3230** to Applications.
+  The app is not registered with Apple, so the first time macOS will not
+  simply open it. Right-click (or Control-click) the app, choose **Open**
+  and then **Open** again. If that does not work, go to System Settings >
+  Privacy & Security and click **Open Anyway**. After that it starts with a
+  normal double-click.
+* **Windows** (10 and 11, 64-bit): unzip `p3230-windows-x64.zip` and
+  double-click `p3230.exe`. If Windows SmartScreen shows a warning, click
+  **More info** and then **Run anyway**.
+* **Linux** (x86_64 or ARM64, any distribution from about 2014 onwards):
+  unpack `p3230-linux-x86_64.tar.gz` (or `-arm64`) and run `./p3230`. It
+  works with X11 and Wayland. Sound uses ALSA (present on virtually every
+  desktop, also with PulseAudio or PipeWire).
 
-## Wat er wordt nagebootst
+## What is emulated
 
-| Onderdeel | Emulatie |
+| Component | Emulation |
 |---|---|
-| Processor | Intel 80286 op 10 MHz, real mode en protected mode |
-| Geheugen | 1 MB: 640 KB conventioneel + 384 KB extended |
-| Harde schijf C: | 40 MB (977 cilinders, 5 koppen, 17 sectoren), bestand `hdd-c.img` |
+| Processor | Intel 80286 at 10 MHz, real mode and protected mode |
+| Memory | 1 MB: 640 KB conventional + 384 KB extended |
+| Hard disk C: | 40 MB (977 cylinders, 5 heads, 17 sectors), file `hdd-c.img` |
 | Diskette A: | 5¼" 1.2 MB (HD/DD) |
 | Diskette B: | 3½" 1.44 MB (HD/DD) |
-| Video | ATI EGA Wonder (EGA, 256 KB): tekst, CGA- en EGA-grafische modes |
-| Geluid | Sound Blaster Pro 2 (DSP 3.02, OPL3 FM-muziek, mixer) op A220 I7 D1, plus de pc-speaker |
-| Muis | Ingebouwd muisstuurprogramma (INT 33h) en een Microsoft seriële muis op COM1 |
-| Extra schijf D: | Een map op je eigen computer, als harde schijf in DOS |
-| Overig | 8259 interrupts, 8254 timer, 8237 DMA, 8042 toetsenbord, CMOS-klok, NEC 765 diskettecontroller |
+| Video | ATI EGA Wonder (EGA, 256 KB): text, CGA and EGA graphics modes |
+| Sound | Sound Blaster Pro 2 (DSP 3.02, OPL3 FM music, mixer) at A220 I7 D1, plus the PC speaker |
+| Mouse | Built-in mouse driver (INT 33h) and a Microsoft serial mouse on COM1 |
+| Extra disk D: | A folder on your own computer, as a hard disk in DOS |
+| Other | 8259 interrupts, 8254 timer, 8237 DMA, 8042 keyboard, CMOS clock, NEC 765 diskette controller |
 
-De 80286 is getest met de SingleStepTests-verzameling (1,48 miljoen
-instructietests); 99,5% daarvan klopt tot op de bit, de rest zijn zeldzame
-randgevallen van foutafhandeling.
+The 80286 has been tested with the SingleStepTests suite (1.48 million
+instruction tests); 99.5% of them match bit for bit, the rest are rare edge
+cases of fault handling.
 
-## Jaren-80 gevoel
+## That 1980s feeling
 
-* Opstartscherm van de Philips BIOS met geheugentest die optelt tot 1024 KB.
-* De beeldbuis heeft scanlines, een licht gebold glas met reflectie, een
-  RGB-maskerpatroon en moet even opwarmen. Bij uitzetten krimpt het beeld tot
-  een streep en een stip.
-* Diskettes en de harde schijf werken op de snelheid van toen: je hoort de
-  kop stappen, de motor draaien en de ventilator zoemen.
-* LEDs voor aan/uit, turbo, harde schijf en beide diskettestations.
-* Het toetsenbord heeft dezelfde herhaalvertraging als een AT-toetsenbord.
+* Philips BIOS start-up screen with a memory test counting up to 1024 KB.
+* The picture tube has scanlines, slightly curved glass with a reflection,
+  an RGB mask pattern, and needs a moment to warm up. When switched off, the
+  picture collapses to a line and a dot.
+* Diskettes and the hard disk run at the speed of the time: you hear the
+  head stepping, the motor spinning and the fan humming.
+* LEDs for power, turbo, hard disk and both diskette drives.
+* The keyboard has the same repeat delay as an AT keyboard.
 
-## Bediening
+## Controls
 
-| Wat | Hoe |
+| What | How |
 |---|---|
-| Menu | **F12** (diskettes, turbo, CRT-beeld, geluid, volume, Ctrl+Alt+Del, reset, afsluiten) |
-| Diskette kiezen of uitwerpen | Klik op een diskettestation: onder zit A: (5¼"), boven B: (3½") |
-| Aan/uit | Klik op de grote knop rechts naast het bovenste station |
-| Turbo (zo snel als je computer kan) | Klik op het linker knopje onder de LEDs, of gebruik het menu |
-| Reset (koude start) | Klik op het rechter knopje onder de LEDs |
-| Warme start | Ctrl+Alt+Del, of via het menu |
-| Muis | Beweeg je muis over het beeldscherm; links, rechts en middelste knop werken |
+| Menu | **F12** (diskettes, turbo, CRT look, sound, volume, Ctrl+Alt+Del, reset, quit) |
+| Insert or eject a diskette | Click a diskette drive: A: (5¼") is the lower one, B: (3½") the upper one |
+| Power | Click the large button to the right of the upper drive |
+| Turbo (as fast as your computer allows) | Click the left small button below the LEDs, or use the menu |
+| Reset (cold boot) | Click the right small button below the LEDs |
+| Warm boot | Ctrl+Alt+Del, or via the menu |
+| Mouse | Move your mouse over the screen; left, right and middle buttons work |
 
-Het venster kun je groter maken; de verhoudingen blijven kloppen.
+You can resize the window; the proportions stay correct.
 
-## De muis
+## The mouse
 
-Zodra je muis boven het beeldscherm van de monitor staat, is het de muis van
-de P3230. Er zijn twee manieren waarop DOS-programma's hem kunnen gebruiken:
+As soon as your mouse is over the monitor's screen, it is the P3230's mouse.
+DOS programs can use it in two ways:
 
-* **Zonder stuurprogramma**: de BIOS heeft een ingebouwd muisstuurprogramma.
-  Programma's en spellen die een muis zoeken (INT 33h) vinden hem meteen; je
-  hoeft geen MOUSE.COM te laden.
-* **Seriële muis op COM1**: voor stuurprogramma's die zelf de hardware
-  aanspreken, zoals MOUSE.COM, CTMOUSE of Windows 3.x (kies daar "Microsoft
-  Serial Mouse" op COM1). Laad je zo'n stuurprogramma, dan neemt dat het
-  over van het ingebouwde.
+* **Without a driver**: the BIOS has a built-in mouse driver. Programs and
+  games that look for a mouse (INT 33h) find it straight away; you do not
+  need to load MOUSE.COM.
+* **Serial mouse on COM1**: for drivers that talk to the hardware
+  themselves, such as MOUSE.COM, CTMOUSE or Windows 3.x (choose "Microsoft
+  Serial Mouse" on COM1 there). If you load such a driver, it takes over
+  from the built-in one.
 
-## Waar alles staat
+## Where everything is
 
-Bij de eerste start maakt het programma een map aan:
+On first start the application creates a folder:
 
-* Windows: `C:\Users\<naam>\P3230`
-* macOS: `/Users/<naam>/P3230`
-* Linux: `/home/<naam>/P3230`
+* Windows: `C:\Users\<name>\P3230`
+* macOS: `/Users/<name>/P3230`
+* Linux: `/home/<name>/P3230`
 
-Daarin staan:
+It contains:
 
-* `p3230.toml`: de instellingen (zie hieronder).
-* `hdd-c.img`: de harde schijf C: (40 MB). Wordt leeg aangemaakt.
-* `HOST`: deze map is in DOS harde schijf **D:**. Zet hier programma's,
-  spellen of bestanden in om ze in DOS te gebruiken.
-* `floppies`: de standaardmap voor diskette-images.
+* `p3230.toml`: the settings (see below).
+* `hdd-c.img`: hard disk C: (40 MB). Created empty.
+* `HOST`: this folder is hard disk **D:** in DOS. Put programs, games or
+  files here to use them in DOS.
+* `floppies`: the default folder for diskette images.
 
-Wil je een andere map gebruiken, zet dan de omgevingsvariabele `P3230_HOME`.
+To use a different folder, set the environment variable `P3230_HOME`.
 
-## MS-DOS 6.22 installeren
+## Installing MS-DOS 6.22
 
-MS-DOS 6.22 is software van Microsoft en zit daarom niet in dit programma.
-Je hebt je eigen installatiediskettes nodig als image-bestanden (`.img`,
-`.ima` of `.vfd`, meestal drie diskettes van 1.44 MB).
+MS-DOS 6.22 is Microsoft software and is therefore not included. You need
+your own installation diskettes as image files (`.img`, `.ima` or `.vfd`,
+usually three 1.44 MB diskettes).
 
-1. Zet de images in de map `floppies`.
-2. Start het programma, klik op station A: en kies **Disk 1**.
-   (A: is een 5¼"-station, maar neemt ook een 1.44 MB-image aan, zodat je
-   ervan kunt opstarten.)
-3. Klik op de resetknop (het rechter knopje onder de LEDs). De pc start op van de diskette en Setup begint.
-4. Kies in Setup voor het indelen van de vrije schijfruimte. Setup maakt C:
-   aan, start opnieuw op en formatteert C:.
-5. Vraagt Setup om de volgende diskette: klik op station A: (uitwerpen),
-   klik nog een keer en kies de volgende diskette. Druk dan op Enter.
-6. Als Setup klaar is: werp de diskette uit en klik op de resetknop. De pc start
-   nu op van C:.
+1. Put the images in the `floppies` folder.
+2. Start the application, click drive A: and choose **Disk 1**.
+   (A: is a 5¼" drive, but it also accepts a 1.44 MB image, so you can boot
+   from it.)
+3. Click the reset button (the right small button below the LEDs). The PC
+   boots from the diskette and Setup starts.
+4. In Setup, choose to allocate the free disk space. Setup creates C:,
+   restarts and formats C:.
+5. When Setup asks for the next diskette: click drive A: (eject), click
+   again and choose the next diskette. Then press Enter.
+6. When Setup is finished: eject the diskette and click the reset button.
+   The PC now boots from C:.
 
-Zolang C: nog niet is ingedeeld, blijft de host-map D: verborgen. Zo kan Setup
-de host-map niet aanzien voor schijf C:. Na het indelen verschijnt D: vanzelf.
+As long as C: has not been partitioned, the host folder D: stays hidden.
+That way Setup cannot mistake the host folder for drive C:. After
+partitioning, D: appears automatically.
 
-Voeg na de installatie deze regel toe aan `C:\AUTOEXEC.BAT`, zodat spellen
-de Sound Blaster vinden:
+After installation, add this line to `C:\AUTOEXEC.BAT` so games can find the
+Sound Blaster:
 
 ```
 SET BLASTER=A220 I7 D1 T4
 ```
 
-## De host-map D:
+## The host folder D:
 
-* Alles in de map `HOST` staat in DOS op D:, met korte 8.3-namen
-  (`Mijn document.txt` wordt bijvoorbeeld `MIJNDO~1.TXT`).
-* Wat DOS op D: schrijft, wordt teruggeschreven naar de map op je computer:
-  nieuwe en gewijzigde bestanden, nieuwe mappen en verwijderingen. Dat gebeurt
-  zodra DOS een seconde niets naar D: schrijft, via het menu ("Host-map nu
-  wegschrijven") en bij afsluiten.
-* Een bestand op je computer wordt alleen verwijderd als DOS het verwijdert
-  en het sinds de start niet op je computer is gewijzigd.
-* Bestanden die je op je computer in `HOST` zet terwijl de P3230 aanstaat,
-  zie je na een koude start (resetknop of uit en aan) van de P3230.
-* D: is even groot als de inhoud plus 64 MB vrije ruimte (maximaal 504 MB).
-* Wil je D: alleen-lezen, zet dan `host_write_back = false`.
+* Everything in the `HOST` folder appears in DOS on D:, with short 8.3
+  names (`My document.txt`, for example, becomes `MYDOCU~1.TXT`).
+* What DOS writes to D: is written back to the folder on your computer: new
+  and changed files, new folders and deletions. This happens as soon as DOS
+  has not written to D: for one second, via the menu ("Write host folder
+  (D:) now") and when quitting.
+* A file on your computer is only deleted if DOS deletes it and it has not
+  been changed on your computer since the start.
+* Files you put in `HOST` on your computer while the P3230 is running show
+  up after a cold boot (reset button, or off and on) of the P3230.
+* D: is as large as its contents plus 64 MB of free space (at most 504 MB).
+* To make D: read-only, set `host_write_back = false`.
 
-## Instellingen (`p3230.toml`)
+## Settings (`p3230.toml`)
 
-| Instelling | Betekenis | Standaard |
+| Setting | Meaning | Default |
 |---|---|---|
-| `hdd` | image van C: | `hdd-c.img` |
-| `floppy_a`, `floppy_b` | diskette bij het opstarten | leeg |
-| `host_dir` | map voor D: (leeg = geen D:) | `HOST` |
-| `host_write_back` | wijzigingen op D: terugschrijven | `true` |
-| `authentic_disk_speed` | schijven zo snel als in 1988 | `true` |
-| `drive_sounds` | geluid van ventilator en drives | `true` |
-| `volume` | volume 0.0 tot 1.0 | `0.8` |
-| `crt_effect` | scanlines en glaseffect | `true` |
-| `window_scale` | 2.0 = venster twee keer zo groot | `1.0` |
-| `floppy_dir` | startmap voor diskettes | `floppies` |
+| `hdd` | image for C: | `hdd-c.img` |
+| `floppy_a`, `floppy_b` | diskette at start-up | empty |
+| `host_dir` | folder for D: (empty = no D:) | `HOST` |
+| `host_write_back` | write changes on D: back | `true` |
+| `authentic_disk_speed` | disks as fast as in 1988 | `true` |
+| `drive_sounds` | fan and drive sounds | `true` |
+| `volume` | volume 0.0 to 1.0 | `0.8` |
+| `crt_effect` | scanlines and glass effect | `true` |
+| `window_scale` | 2.0 = window twice as large | `1.0` |
+| `floppy_dir` | start folder for diskettes | `floppies` |
 
-Paden zijn relatief ten opzichte van de P3230-map, tenzij ze volledig zijn.
+Paths are relative to the P3230 folder unless they are absolute.
 
-## Opstarten vanaf de opdrachtregel
+## Starting from the command line
 
 ```
-p3230                         normaal starten
-p3230 spel.img                met spel.img in station A:
+p3230                         normal start
+p3230 game.img                with game.img in drive A:
 p3230 --floppy-b disk.img     diskette in B:
-p3230 --host-dir ~/dosspul    andere map als D:
-p3230 --no-host               zonder D:
-p3230 --help                  alle opties
+p3230 --host-dir ~/dosgames   different folder as D:
+p3230 --no-host               without D:
+p3230 --help                  all options
 ```
 
-## Zelf bouwen (niet nodig)
+## Building it yourself (not needed)
 
-Je hebt Rust nodig (https://rustup.rs). Daarna:
+You need Rust (https://rustup.rs). Then:
 
 ```
 cargo build --release
 ```
 
-Het programma staat dan in `target/release/p3230` (Windows:
+The program is then in `target/release/p3230` (Windows:
 `target\release\p3230.exe`).
 
-* **Windows**: Rust installeren met rustup is genoeg (kies de standaard
-  MSVC-toolchain met de Visual Studio Build Tools).
-* **macOS**: installeer eerst de Xcode command line tools
+* **Windows**: installing Rust with rustup is enough (choose the default
+  MSVC toolchain with the Visual Studio Build Tools).
+* **macOS**: first install the Xcode command line tools
   (`xcode-select --install`).
 * **Linux** (Debian/Ubuntu):
   `sudo apt install build-essential pkg-config libasound2-dev libx11-dev libxkbcommon-dev libwayland-dev`
 
-Zonder venster en geluid bouwen (voor tests):
+Building without window and sound (for tests):
 `cargo build --release --no-default-features`.
 
-In `.github/workflows/build.yml` staat een GitHub Actions-workflow die het
-programma voor alle drie de systemen bouwt.
+`.github/workflows/build.yml` contains a GitHub Actions workflow that builds
+the program for all three systems.
 
-## Bekende beperkingen
+## Known limitations
 
-* Het toetsenbord volgt de Amerikaanse indeling, net als MS-DOS zonder
-  `KEYB`. `KEYB NL` in DOS zou de Nederlandse indeling moeten geven, maar dat
-  is nog niet getest.
-* MS-DOS 6.22 zelf kon niet worden getest, omdat het niet vrij beschikbaar
-  is. Getest zijn MS-DOS 4.0 (vrijgegeven broncode van Microsoft), FreeDOS,
-  FDISK van DOS 3.3, en lezen en schrijven op C: en D:.
+* The keyboard follows the US layout, just like MS-DOS without `KEYB`.
+  Other layouts via `KEYB` in DOS have not been tested yet.
+* Tested with MS-DOS 6.22 (installation, Sierra AGI games such as Leisure
+  Suit Larry 1 and Space Quest 2), MS-DOS 4.0 (Microsoft's released source
+  code), FreeDOS, FDISK from DOS 3.3, and reading and writing on C: and D:.
 
-## Licenties
+## Licences
 
-* Deze emulator: MIT.
-* De lettertypen van de videokaart komen uit SeaBIOS (`vgasrc/vgafonts.c`,
-  LGPL), oorspronkelijk uit de fntcol16-verzameling van Joseph Gil.
-* Philips en P3230 zijn merknamen van Koninklijke Philips N.V.; dit is een
-  hobbyproject zonder banden met Philips.
+* This emulator: MIT.
+* The video card fonts come from SeaBIOS (`vgasrc/vgafonts.c`, LGPL),
+  originally from the fntcol16 collection by Joseph Gil.
+* Philips and P3230 are trademarks of Koninklijke Philips N.V.; this is a
+  hobby project with no affiliation to Philips.

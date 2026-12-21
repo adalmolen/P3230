@@ -36,9 +36,9 @@ jobs:
           iconutil -c icns P3230.iconset -o "$APP/Contents/Resources/P3230.icns"
           codesign --force --deep --sign - "$APP"
           lipo -info "$APP/Contents/MacOS/p3230"
-          cp README.md dist/HANDLEIDING.md
+          cp README.md dist/MANUAL.md
           cd dist && ditto -c -k --keepParent "Philips P3230.app" ../p3230-macos-universal.zip
-          cd .. && zip -j p3230-macos-universal.zip dist/HANDLEIDING.md
+          cd .. && zip -j p3230-macos-universal.zip dist/MANUAL.md
       - name: Smoke test (headless boot without disks)
         run: |
           P3230_HOME=$RUNNER_TEMP/p3230 "dist/Philips P3230.app/Contents/MacOS/p3230" --headless --fast --seconds 3 --dump-text
@@ -60,7 +60,7 @@ jobs:
         run: |
           New-Item -ItemType Directory dist | Out-Null
           Copy-Item target/release/p3230.exe dist/
-          Copy-Item README.md dist/HANDLEIDING.md
+          Copy-Item README.md dist/MANUAL.md
           Compress-Archive -Path dist/* -DestinationPath p3230-windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
@@ -94,22 +94,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: art
-      - name: Publish "nieuwste" release
+      - name: Publish "latest" release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete nieuwste --yes --cleanup-tag || true
+          gh release delete latest --yes --cleanup-tag || true
           cat > notes.md <<'NOTES'
-          Philips P3230-emulator, kant-en-klaar:
+          Philips P3230 emulator, ready to run:
 
-          - **macOS** (Apple Silicon en Intel, macOS 11+): `p3230-macos-universal.zip`
+          - **macOS** (Apple Silicon and Intel, macOS 11+): `p3230-macos-universal.zip`
           - **Windows** (10/11, 64-bit): `p3230-windows-x64.zip`
-          - **Linux** (glibc 2.17+): `p3230-linux-x86_64.tar.gz` of `p3230-linux-arm64.tar.gz`
+          - **Linux** (glibc 2.17+): `p3230-linux-x86_64.tar.gz` or `p3230-linux-arm64.tar.gz`
 
-          Uitpakken en starten. De handleiding (HANDLEIDING.md) zit in elk pakket.
+          Unpack and start. The manual (MANUAL.md) is included in every package.
           NOTES
-          gh release create nieuwste --target "${{ github.sha }}" --title "Philips P3230 (nieuwste versie)" \
+          gh release create latest --target "${{ github.sha }}" --title "Philips P3230 (latest version)" \
             --notes-file notes.md --latest \
             art/p3230-macos-universal/p3230-macos-universal.zip \
             art/p3230-windows-x64/p3230-windows-x64.zip \
