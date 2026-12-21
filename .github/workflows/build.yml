@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   macos:
     runs-on: macos-latest
@@ -63,3 +66,20 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
       - run: cargo build --release --bin p3230
       - run: P3230_HOME=$RUNNER_TEMP/p3230 target/release/p3230 --headless --fast --seconds 3 --dump-text
+
+  release:
+    needs: [macos, windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Publish "nieuwste" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete nieuwste --yes --cleanup-tag || true
+          gh release create nieuwste --target "${{ github.sha }}" --title "Nieuwste versie" \
+            --notes "Automatisch gebouwd uit ${{ github.sha }}" \
+            art/p3230-macos-universal/p3230-macos-universal.zip
