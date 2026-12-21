@@ -53,10 +53,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --release --bin p3230
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+      - name: Zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/p3230.exe dist/
+          Copy-Item README.md dist/HANDLEIDING.md
+          Compress-Archive -Path dist/* -DestinationPath p3230-windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: p3230-windows-msvc
-          path: target/release/p3230.exe
+          name: p3230-windows-x64
+          path: p3230-windows-x64.zip
 
   linux:
     runs-on: ubuntu-latest
@@ -64,8 +73,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
-      - run: cargo build --release --bin p3230
-      - run: P3230_HOME=$RUNNER_TEMP/p3230 target/release/p3230 --headless --fast --seconds 3 --dump-text
+      - run: pip install ziglang && cargo install cargo-zigbuild
+      - name: Make zig available
+        run: |
+          mkdir -p "$HOME/bin"
+          printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$HOME/bin/zig"
+          chmod +x "$HOME/bin/zig"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - run: packaging/linux/build-portable.sh
+      - run: P3230_HOME=$RUNNER_TEMP/p3230 dist/p3230-linux-x86_64/p3230 --headless --fast --seconds 3 --dump-text
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p3230-linux
+          path: dist/*.tar.gz
 
   release:
     needs: [macos, windows, linux]
@@ -80,6 +100,18 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete nieuwste --yes --cleanup-tag || true
-          gh release create nieuwste --target "${{ github.sha }}" --title "Nieuwste versie" \
-            --notes "Automatisch gebouwd uit ${{ github.sha }}" \
-            art/p3230-macos-universal/p3230-macos-universal.zip
+          cat > notes.md <<'NOTES'
+          Philips P3230-emulator, kant-en-klaar:
+
+          - **macOS** (Apple Silicon en Intel, macOS 11+): `p3230-macos-universal.zip`
+          - **Windows** (10/11, 64-bit): `p3230-windows-x64.zip`
+          - **Linux** (glibc 2.17+): `p3230-linux-x86_64.tar.gz` of `p3230-linux-arm64.tar.gz`
+
+          Uitpakken en starten. De handleiding (HANDLEIDING.md) zit in elk pakket.
+          NOTES
+          gh release create nieuwste --target "${{ github.sha }}" --title "Philips P3230 (nieuwste versie)" \
+            --notes-file notes.md --latest \
+            art/p3230-macos-universal/p3230-macos-universal.zip \
+            art/p3230-windows-x64/p3230-windows-x64.zip \
+            art/p3230-linux/p3230-linux-x86_64.tar.gz \
+            art/p3230-linux/p3230-linux-arm64.tar.gz
