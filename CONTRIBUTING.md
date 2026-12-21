@@ -17,19 +17,19 @@ Because the main branch is protected, all changes must be submitted via a Pull R
 1. Fork this repository to your own GitHub account.
 2. Clone your fork to your local machine:bash
 git clone https://github.com/adalmolen/p3230.git
-Wees voorzichtig met code.
+Be carefull with code!
 3. Create a new branch from main with a descriptive name:bash
 git checkout -b fix/issue-description
 # or for a new feature:
 git checkout -b feature/feature-name
-Wees voorzichtig met code.
+Be carefull with code!
 4. Make your changes and test to make sure everything works as expected.
 5. Commit your changes with a clear commit message:bash
 git commit -m "Brief description of what you changed"
-Wees voorzichtig met code.
+Be carefull with code!
 6. Push the branch to your fork on GitHub:bash
 git push origin your-branch-name
-Wees voorzichtig met code.
+Be carefull with code!
 7. Go to the original repository and open a Pull Request targeting the main branch.
 
 Pull Request Guidelines
