@@ -1,0 +1,65 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build (Apple Silicon and Intel)
+        run: |
+          cargo build --release --bin p3230 --target aarch64-apple-darwin
+          cargo build --release --bin p3230 --target x86_64-apple-darwin
+      - name: Make universal app
+        run: |
+          APP="dist/Philips P3230.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          lipo -create -output "$APP/Contents/MacOS/p3230" \
+            target/aarch64-apple-darwin/release/p3230 target/x86_64-apple-darwin/release/p3230
+          cp packaging/macos/Info.plist "$APP/Contents/Info.plist"
+          mkdir P3230.iconset
+          for s in 16 32 128 256 512; do
+            sips -z $s $s assets/icon.png --out P3230.iconset/icon_${s}x${s}.png >/dev/null
+            d=$((s*2)); sips -z $d $d assets/icon.png --out P3230.iconset/icon_${s}x${s}@2x.png >/dev/null
+          done
+          iconutil -c icns P3230.iconset -o "$APP/Contents/Resources/P3230.icns"
+          codesign --force --deep --sign - "$APP"
+          lipo -info "$APP/Contents/MacOS/p3230"
+          cp README.md dist/HANDLEIDING.md
+          cd dist && ditto -c -k --keepParent "Philips P3230.app" ../p3230-macos-universal.zip
+          cd .. && zip -j p3230-macos-universal.zip dist/HANDLEIDING.md
+      - name: Smoke test (headless boot without disks)
+        run: |
+          P3230_HOME=$RUNNER_TEMP/p3230 "dist/Philips P3230.app/Contents/MacOS/p3230" --headless --fast --seconds 3 --dump-text
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p3230-macos-universal
+          path: p3230-macos-universal.zip
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --bin p3230
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p3230-windows-msvc
+          path: target/release/p3230.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
+      - run: cargo build --release --bin p3230
+      - run: P3230_HOME=$RUNNER_TEMP/p3230 target/release/p3230 --headless --fast --seconds 3 --dump-text
