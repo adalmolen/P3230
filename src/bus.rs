@@ -57,6 +57,11 @@ pub struct Bus {
     pub lpt_out: Vec<u8>,
     /// flat 16 MB memory without devices (CPU test harness)
     pub flat: bool,
+    /// debugging: log data reads from the BIOS ROM fonts / EGA register writes
+    pub trace_rom: bool,
+    pub trace_ega: bool,
+    pub trace_ip: (u16, u16),
+    trace_lines: u32,
 }
 
 impl Bus {
@@ -105,6 +110,10 @@ impl Bus {
             rtc_acc: 0,
             lpt_out: Vec::new(),
             flat: false,
+            trace_rom: std::env::var_os("P3230_TRACE_ROM").is_some(),
+            trace_ega: std::env::var_os("P3230_TRACE_EGA").is_some(),
+            trace_ip: (0, 0),
+            trace_lines: 0,
         }
     }
 
@@ -126,7 +135,14 @@ impl Bus {
         match a {
             0..=0x9_FFFF => self.ram[a as usize],
             0xA_0000..=0xB_FFFF => self.ega.read(a),
-            0xF_0000..=0xF_FFFF => self.rom[(a & 0xFFFF) as usize],
+            0xF_0000..=0xF_FFFF => {
+                let o = (a & 0xFFFF) as usize;
+                if self.trace_rom && (0x8000..0xE000).contains(&o) | (0xF000..0xFFF0).contains(&o) && self.trace_lines < 3000 {
+                    self.trace_lines += 1;
+                    eprintln!("romread {:04X}:{:04X} F000:{:04X} = {:02X}", self.trace_ip.0, self.trace_ip.1, o, self.rom[o]);
+                }
+                self.rom[o]
+            }
             0x10_0000..=0xFE_FFFF => {
                 let i = a as usize;
                 if i < self.ram.len() { self.ram[i] } else { 0xFF }
@@ -210,6 +226,10 @@ impl Bus {
     pub fn io_write8(&mut self, port: u16, v: u8) {
         if self.flat {
             return;
+        }
+        if self.trace_ega && matches!(port, 0x3C4 | 0x3C5 | 0x3CE | 0x3CF) && self.trace_lines < 6000 {
+            self.trace_lines += 1;
+            eprintln!("egaout {:04X}:{:04X} {:03X} = {:02X}", self.trace_ip.0, self.trace_ip.1, port, v);
         }
         match port {
             0x00..=0x0F | 0x81..=0x8F | 0xC0..=0xDF => self.dma.io_write(port, v),

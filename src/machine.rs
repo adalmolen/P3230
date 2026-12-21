@@ -373,6 +373,9 @@ impl Machine {
             }
             let before = self.cpu.cycles;
             self.bus.now = before;
+            if self.bus.trace_rom || self.bus.trace_ega {
+                self.bus.trace_ip = (self.cpu.sregs[CS].sel, self.cpu.ip);
+            }
             let r = self.cpu.step(&mut self.bus);
             match r {
                 Step::Ok => self.instructions += 1,
