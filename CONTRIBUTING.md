@@ -16,7 +16,7 @@ How Can I Contribute?
 Because the main branch is protected, all changes must be submitted via a Pull Request (PR). Please follow these steps:
 1. Fork this repository to your own GitHub account.
 2. Clone your fork to your local machine:bash
-git clone https://github.com/<YOUR-USERNAME>/<REPO-NAME>.git
+git clone https://github.com/adalmolen/p3230.git
 Wees voorzichtig met code.
 3. Create a new branch from main with a descriptive name:bash
 git checkout -b fix/issue-description
